@@ -1,19 +1,20 @@
 ---
 import { Image } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
-import { OFFERS, whatsapp } from '../lib/contact.ts';
+import { OFFERS, TERMS, whatsapp } from '../lib/contact.ts';
 
 const b = OFFERS.birthday;
 const c = OFFERS.content;
 const offers = [
   {
-    title: 'Birthday portraits',
+    title: 'The Birthday Hour',
     lines: [
       `${b.hours} hour of shooting`,
-      `${b.photos} edited photos and ${b.clips} short clip`,
+      `${b.photos} edited photos and a birthday reel`,
+      `Sneak peek within ${TERMS.sneakPeekHours} hours`,
     ],
     price: b.price,
-    note: 'Birthday dinner or party? Message me for a quote.',
+    note: `Book at least ${TERMS.birthdayLeadWeeks} weeks before your birthday. Dinner or party? Message me for a quote.`,
     img: 'portfolio-12.jpg',
     pos: '50% 28%',
     msg: 'Hi Jeremy, I’d like to book a birthday portrait session.',

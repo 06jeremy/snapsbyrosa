@@ -11,6 +11,9 @@ export const whatsapp = (text = 'Hi Jeremy, I’d like to book a session.') =>
 export const TERMS = {
   deliveryDays: 7,      // turnaround after the shoot
   depositPercent: 50,   // paid to hold the date
+  sneakPeekHours: 24,   // first edited photos after the shoot
+  shootsPerWeek: 2,     // real capacity, shown as scarcity
+  birthdayLeadWeeks: 2, // book at least this far before the birthday
 };
 
 // The two offers. Edit a number here and the page follows.

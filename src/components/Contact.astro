@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
-import { whatsapp, EMAIL, INSTAGRAM } from '../lib/contact.ts';
+import { whatsapp, EMAIL, INSTAGRAM, TERMS } from '../lib/contact.ts';
 ---
 <section class="contact panel" id="contact" aria-labelledby="contact-title">
   <div class="panel__bg">
@@ -9,6 +9,7 @@ import { whatsapp, EMAIL, INSTAGRAM } from '../lib/contact.ts';
   </div>
   <div class="container contact__body">
     <h2 id="contact-title" class="display contact__title">Book a session.</h2>
+    <p class="contact__cap">I take {TERMS.shootsPerWeek} shoots a week.</p>
     <a href={whatsapp()} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
     <ul class="contact__alt">
       <li>Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
@@ -21,6 +22,7 @@ import { whatsapp, EMAIL, INSTAGRAM } from '../lib/contact.ts';
   .contact { min-height: 80svh; }
   .contact__body { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }
   .contact__title { font-size: clamp(3.4rem, 12vw, 11rem); }
+  .contact__cap { font-size: clamp(1.05rem, 1.5vw, 1.2rem); margin-top: -0.5rem; }
   .contact__alt { list-style: none; display: flex; flex-direction: column; gap: 0.25rem; }
   .contact__alt a { display: inline-block; padding-block: 0.7rem; border-bottom: 1px solid currentColor; }
   .contact__alt a:hover { color: var(--smoke); }
