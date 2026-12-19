@@ -27,3 +27,11 @@ import StickyBook from '../components/StickyBook.astro';
   <Footer />
   <StickyBook />
 </Layout>
+
+<style>
+  /* Home only: a slim strip of the next section shows at the foot of the first screen, so the
+     full-screen hero never reads as the end of the page (NN/g, Illusion of Completeness). Only
+     its top edge peeks in, cut off by the screen, so it does not compete with the genre tiles.
+     The genre pages keep the larger strip from global.css, where the gallery peeking is the point. */
+  main { --peek: clamp(3.5rem, 7svh, 4.5rem); }
+</style>
