@@ -8,7 +8,7 @@ import Footer from '../../components/Footer.astro';
 import StickyBook from '../../components/StickyBook.astro';
 import Cases from '../../components/Cases.astro';
 import { GENRES, workImage, type Genre } from '../../lib/work.ts';
-import { PACKAGES, TERMS, EMAIL, whatsapp } from '../../lib/contact.ts';
+import { PACKAGES, TERMS, EMAIL, whatsapp, euro } from '../../lib/contact.ts';
 
 export function getStaticPaths() {
   return GENRES.map((g) => ({ params: { slug: g.slug }, props: { g } }));
@@ -16,7 +16,7 @@ export function getStaticPaths() {
 
 const { g } = Astro.props as { g: Genre };
 const pkg = g.offer ? PACKAGES[g.offer] : null;
-// A second package (monthly content on brands) gets its own card with its price and its own link.
+// A second package (monthly content on brands, the shorter day on weddings) gets its own card with its price and its own link.
 const alt = g.also ? PACKAGES[g.also] : null;
 const shots = g.photos.map((p, i) => {
   const src = workImage(g.slug, p.file);
@@ -31,7 +31,7 @@ const rows = [shots.slice(1, 3), shots.slice(3)].map((row) => {
   return Object.assign(row.map((s) => ({ ...s, share: s.ratio / total })), { total });
 });
 // The price line names its package, so on a phone it never points at a card the visitor has not seen.
-const ask = pkg && !alt ? `${pkg.title}, from €${pkg.price}. ${g.ask}` : g.ask;
+const ask = pkg && !alt ? `${pkg.title}, from ${euro(pkg.price)}. ${g.ask}` : g.ask;
 // Genres without a quote of their own get Akeela Martin's line on standards (foundation, Besluit 10):
 // it holds for every genre and keeps the visitor in the booking block instead of sending them away.
 const quote = g.quote ?? { text: 'If you have a standard, I promise you Jeremy’s standard is probably higher.', name: 'Akeela Martin', role: 'Public Relations Manager, Caribbean Shipping Association' };
@@ -169,15 +169,16 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
           <div class="book__cards">
             <div class="book__card">
               <h3 class="book__name condensed">{pkg.title}</h3>
-              <p class="book__price"><strong>€{pkg.price}</strong> one shoot</p>
+              <p class="book__price"><strong>{euro(pkg.price)}</strong> {pkg.unit}</p>
               <ul class="book__list">{pkg.lines.map((l) => <li>{l}</li>)}</ul>
             </div>
             <div class="book__card">
               <h3 class="book__name condensed">{alt.title}</h3>
-              <p class="book__price"><strong>€{alt.price}</strong> a month</p>
+              <p class="book__price"><strong>{euro(alt.price)}</strong> {alt.unit}</p>
               <ul class="book__list">{alt.lines.map((l) => <li>{l}</li>)}</ul>
               <a href={whatsapp(alt.msg)} class="btn btn--line" target="_blank" rel="noopener">{alt.cta}</a>
             </div>
+            {pkg.addon && <p class="book__note book__addon">{pkg.addon}</p>}
           </div>
         ) : pkg ? (
           <div class="book__card">
@@ -267,6 +268,7 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
   .book__price strong { font-size: var(--fs-lead); font-weight: 800; color: var(--bone); margin-right: 0.35rem; }
   .book__in:has(.book__cards) { grid-template-columns: 1fr 1.3fr; }
   .book__cards .btn { margin-top: auto; justify-content: center; width: 100%; }
+  .book__addon { grid-column: 1 / -1; padding-top: 0.25rem; max-width: 60ch; }
   .btn--line { background: transparent; color: var(--bone); box-shadow: inset 0 0 0 1px rgba(236, 231, 223, 0.55); }
   .btn--line:hover { background: transparent; color: var(--bone); box-shadow: inset 0 0 0 1px var(--bone); }
   .book__quote { margin-top: 1.5rem; max-width: 46ch; padding-left: 1.25rem; border-left: 2px solid var(--red); }
@@ -302,7 +304,7 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
     .book--pkg .book__main > * { order: 4; }
     .book--pkg .book__main > .book__title { order: 1; }
     .book--pkg .book__main > .book__ask { order: 2; }
-    .book--pkg .book__card, .book--pkg .book__cards { order: 3; align-self: stretch; margin-top: 1.5rem; }
+    .book--pkg .book__in > .book__card, .book--pkg .book__cards { order: 3; align-self: stretch; margin-top: 1.5rem; }
   }
   @media (max-width: 1100px) and (min-width: 721px) {
     .book__in:has(.book__cards) { grid-template-columns: 1fr; }

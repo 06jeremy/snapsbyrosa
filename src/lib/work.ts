@@ -18,9 +18,9 @@ export type Genre = {
   line: string;
   ask: string;
   msg: string;
-  offer?: 'birthday' | 'content';
+  offer?: 'birthday' | 'content' | 'weddingFull';
   // A second package shown beside the first on the genre page.
-  also?: 'retainer';
+  also?: 'retainer' | 'weddingDay';
   // Which client case leads the case section on the genre page (src/components/Cases.astro).
   cases?: 'csa' | 'favela';
   // A client's words in the booking block, verbatim, in place of the link to the home page video.
@@ -37,8 +37,10 @@ export const GENRES: Genre[] = [
     book: 'Book your wedding.',
     title: 'Weddings',
     line: 'The ceremony, your portraits and the party.',
-    ask: 'Send me the date and the venue, and I’ll send you a quote.',
-    msg: 'Hi Jeremy, I’d like to book you for our wedding.\nDate: \nVenue: ',
+    ask: 'Pick the full day or the day until 19:00. Only the ceremony, or a shorter day? Send me the plan and I’ll send you a quote.',
+    msg: 'Hi Jeremy, I’d like to book you for our wedding.\nDate: \nVenue: \nWhat you’d like covered: ',
+    offer: 'weddingFull',
+    also: 'weddingDay',
     fixedTimes: false,
     photos: [
       { file: '01.jpg', alt: 'Bride and groom walk out between applauding guests' },

@@ -3,12 +3,13 @@ import { Image } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
 import { whatsapp, EMAIL, INSTAGRAM, TERMS } from '../lib/contact.ts';
 
-// Four stations, read left to right. Only steps with a real fact get a second line.
+// Four stations, read left to right. The facts hold for every genre; weddings differ in the
+// deposit (30%) and the sneak peek (48 hours), so the home page states what is true for both.
 const steps = [
   { t: 'Message me', d: 'The date and the place' },
-  { t: 'Book', d: `${TERMS.depositPercent}% deposit holds the date` },
-  { t: 'Shoot' },
-  { t: 'Receive', d: 'Sneak peek first' },
+  { t: 'Book', d: 'A deposit holds the date' },
+  { t: 'Shoot', d: 'I direct every shot' },
+  { t: 'Receive', d: 'Sneak peek in 1 to 2 days' },
 ];
 ---
 <section class="contact panel" id="contact" aria-labelledby="contact-title">

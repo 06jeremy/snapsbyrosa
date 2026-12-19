@@ -16,6 +16,16 @@ export const TERMS = {
   birthdayLeadWeeks: 2, // book at least this far before the birthday
 };
 
+// Weddings have their own terms (rate card, 19 December 2026).
+export const WEDDING_TERMS = {
+  depositPercent: 30,   // paid when the date is fixed; the rest after the wedding
+  sneakPeekHours: 48,
+  galleryWeeks: 3,      // full online gallery
+};
+
+// Euro amounts with a thousands separator: 1900 -> "1,900".
+export const euro = (n: number) => `€${n.toLocaleString('en-GB')}`;
+
 // The two offers. Edit a number here and the page follows.
 export const OFFERS = {
   birthday: {
@@ -34,13 +44,24 @@ export const OFFERS = {
     price: 360,         // euro a month
     minMonths: 3,
   },
+  // Weddings: normal prices from the rate card, final amounts (no VAT charged).
+  weddingFull: { price: 1900, from: '9:00', until: 'midnight', hours: 13, photos: 250 }, // hours: shooting time, breaks excluded
+  weddingDay: { price: 1550, from: '9:00', until: '19:00', hours: 10, photos: 200 },
+  weddingEvening: { price: 350, hours: 3, photos: 50 },
 };
 
 // How each package reads on the site (home page and its genre page).
 const b = OFFERS.birthday;
 const c = OFFERS.content;
 const r = OFFERS.retainer;
-export const PACKAGES = {
+const wf = OFFERS.weddingFull;
+const wd = OFFERS.weddingDay;
+const we = OFFERS.weddingEvening;
+const w = WEDDING_TERMS;
+const weddingDelivery = [`Sneak peek within ${w.sneakPeekHours} hours`, `Online gallery within ${w.galleryWeeks} weeks`];
+// `unit` follows the price on a card ("€360 a month"); `addon` is the line under a pair of cards.
+type Package = { title: string; cta: string; lines: string[]; price: number; unit?: string; note: string; addon?: string; msg: string };
+export const PACKAGES: Record<string, Package> = {
   birthday: {
     title: 'The Birthday Hour',
     cta: 'Book The Birthday Hour',
@@ -61,6 +82,7 @@ export const PACKAGES = {
       `${c.photos} edited photos and ${c.clips} short clips`,
     ],
     price: c.price,
+    unit: 'one shoot',
     // Home page only; the brands page shows the monthly plan as its own card.
     note: `Or €${r.price} a month for one shoot every month, minimum ${r.minMonths} months.`,
     msg: 'Hi Jeremy, I’d like to book a content shoot.\nBrand: \nDate: ',
@@ -74,7 +96,33 @@ export const PACKAGES = {
       `Minimum ${r.minMonths} months`,
     ],
     price: r.price,
+    unit: 'a month',
     note: '',
     msg: 'Hi Jeremy, I’d like to talk about monthly content shoots.\nBrand: ',
+  },
+  weddingFull: {
+    title: 'Full day',
+    cta: 'Book the full day',
+    lines: [
+      `${wf.from} until ${wf.until}`,
+      `At least ${wf.photos} edited photos`,
+      ...weddingDelivery,
+    ],
+    price: wf.price,
+    note: '',
+    addon: `Evening reception after the day: ${euro(we.price)} for about ${we.hours} more hours and at least ${we.photos} more photos. A ${w.depositPercent}% deposit holds your date; the rest is due after the wedding.`,
+    msg: 'Hi Jeremy, I’d like to book the full wedding day.\nDate: \nVenue: ',
+  },
+  weddingDay: {
+    title: 'Until 19:00',
+    cta: 'Book until 19:00',
+    lines: [
+      `${wd.from} until ${wd.until}`,
+      `At least ${wd.photos} edited photos`,
+      ...weddingDelivery,
+    ],
+    price: wd.price,
+    note: '',
+    msg: 'Hi Jeremy, I’d like to book the wedding day until 19:00.\nDate: \nVenue: \nEvening reception too: yes / no',
   },
 };
