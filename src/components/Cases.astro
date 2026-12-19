@@ -3,6 +3,8 @@
 // who it was for, what was made, what came of it, and three short silent clips of the work.
 // Facts: Fundamenten\SNAPSBYROSA (Besluit 10, Referenties). Never a price, and no names of
 // minors or schools. Clips: four-second silent cuts from the delivered work, 540x960, in /video/cases/.
+// The cuts already contain fast edits, so the three play one after another, never together:
+// one moving image on the page gives the eye one focus.
 type Clip = { src: string; label: string };
 type Case = {
   id: 'csa' | 'favela';
@@ -70,11 +72,12 @@ const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 
         {c.result && <p class="case__result">{c.result}</p>}
       </div>
       <ul class="case__clips">
-        {c.clips.map((k) => (
+        {c.clips.map((k, n) => (
           <li>
-            <button class="clip" type="button" aria-pressed="true" aria-label={`${k.label}: pause`}>
-              <video muted loop playsinline preload="none" poster={`${k.src}.jpg`} data-src={`${k.src}.mp4`} aria-hidden="true"></video>
+            <button class:list={['clip', { 'is-on': n === 0 }]} type="button" aria-pressed="false" aria-label={`${k.label}: play`}>
+              <video muted playsinline preload="none" poster={`${k.src}.jpg`} data-src={`${k.src}.mp4`} aria-hidden="true"></video>
               <span class="clip__icon" aria-hidden="true"></span>
+              <span class="clip__bar" aria-hidden="true"></span>
             </button>
             <span class="clip__label">{k.label}</span>
           </li>
@@ -86,23 +89,85 @@ const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 
 
 <script is:inline>
   (function () {
-    // Silent loops play only while in view; with reduced motion or data saver they wait for a tap.
-    // A tap pauses or plays a clip (WCAG 2.2.2: moving content longer than five seconds).
+    // One relay per case: the clips play one after another, each once, then from the first again.
+    // Only one case runs at a time, and only while it is in view. A tap on a still clip plays it and
+    // the relay goes on from there; a tap on the playing clip pauses the relay (WCAG 2.2.2).
+    // With reduced motion or data saver nothing starts by itself and a tap plays one clip.
     var c = navigator.connection || {};
     var auto = !matchMedia('(prefers-reduced-motion: reduce)').matches && !c.saveData;
-    document.querySelectorAll('.clip').forEach(function (b) {
-      var v = b.querySelector('video'), label = b.parentNode.querySelector('.clip__label').textContent;
-      var held = !auto;
-      function set() { var on = !v.paused; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', label + (on ? ': pause' : ': play')); }
-      function go() { if (!v.src) v.src = v.dataset.src; var p = v.play(); if (p) p.catch(function () { held = true; set(); }); }
-      v.addEventListener('play', set); v.addEventListener('pause', set);
-      b.addEventListener('click', function () { if (v.paused) { held = false; go(); } else { held = true; v.pause(); } });
+    var reels = [], cur = null;
+
+    function Reel(el) {
+      var r = this, btns = [].slice.call(el.querySelectorAll('.clip'));
+      var vids = btns.map(function (b) { return b.querySelector('video'); });
+      var names = btns.map(function (b) { return b.parentNode.querySelector('.clip__label').textContent; });
+      var bars = btns.map(function (b) { return b.querySelector('.clip__bar'); });
+      var i = 0, raf = 0;
+      r.held = !auto; r.seen = false;
+
+      function mark() {
+        btns.forEach(function (b, k) {
+          var on = k === i && !vids[k].paused;
+          b.classList.toggle('is-on', k === i);
+          b.setAttribute('aria-pressed', String(on));
+          b.setAttribute('aria-label', names[k] + (on ? ': pause' : ': play'));
+          if (k !== i) bars[k].style.transform = 'scaleX(0)';
+        });
+      }
+      function tick() {
+        var v = vids[i];
+        if (v.duration) bars[i].style.transform = 'scaleX(' + Math.min(1, v.currentTime / v.duration) + ')';
+        if (!v.paused) raf = requestAnimationFrame(tick);
+      }
+      r.play = function (k, fresh) {
+        if (cur && cur !== r) cur.pause();
+        cur = r;
+        if (k !== i) { vids[i].pause(); i = k; fresh = true; }
+        var v = vids[i];
+        if (!v.src) v.src = v.dataset.src;
+        else if (fresh) v.currentTime = 0;
+        var p = v.play();
+        if (p) p.catch(function () { r.held = true; mark(); });
+      };
+      r.pause = function () { vids[i].pause(); };
+      r.resume = function () { r.play(i, vids[i].ended); };
+
+      vids.forEach(function (v, k) {
+        v.addEventListener('play', function () { mark(); cancelAnimationFrame(raf); tick(); });
+        v.addEventListener('pause', mark);
+        v.addEventListener('ended', function () {
+          if (k !== i) return;
+          if (auto && !r.held && r.seen) r.play((i + 1) % vids.length, true);
+          else { r.held = true; mark(); }
+        });
+      });
+      btns.forEach(function (b, k) {
+        b.addEventListener('click', function () {
+          if (k === i && !vids[k].paused) { r.held = true; r.pause(); }
+          else { r.held = false; r.play(k, k !== i || vids[k].ended); }
+        });
+      });
+      mark();
+    }
+
+    // The case most in view runs; when it leaves, another case still in view takes over.
+    function settle() {
+      var next = null;
+      reels.forEach(function (r) { if (r.seen && !r.held && !next) next = r; });
+      if (cur && (!cur.seen || cur.held) && cur !== next) cur.pause();
+      if (next) next.resume();
+    }
+
+    document.querySelectorAll('.case').forEach(function (el) {
+      var r = new Reel(el);
+      reels.push(r);
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (es) {
-          if (es[0].isIntersecting) { if (!held) go(); } else if (!v.paused) v.pause();
-        }, { threshold: 0.5 }).observe(b);
+          r.seen = es[0].isIntersecting;
+          if (!r.seen && cur === r) r.pause();
+          if (auto) settle();
+        }, { threshold: 0.5 }).observe(el.querySelector('.case__clips'));
       }
-      set();
     });
   })();
 </script>
@@ -127,6 +192,11 @@ const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 
   .case__clips li { display: flex; flex-direction: column; gap: 0.5rem; }
   .clip { position: relative; display: block; height: min(56svh, 30rem); aspect-ratio: 9 / 16; background: #221c17; border-radius: 2px; overflow: hidden; --press: 0.97; }
   .clip video { width: 100%; height: 100%; object-fit: cover; }
+  /* The playing clip stands forward; the still ones step back to a quiet poster. */
+  .clip video { opacity: 0.45; filter: grayscale(0.6); transition: opacity 0.5s ease, filter 0.5s ease; }
+  .clip.is-on video, .clip:hover video, .clip:focus-visible video { opacity: 1; filter: none; }
+  /* A thin line along the bottom shows which clip plays and how long it still runs. */
+  .clip__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--red); transform: scaleX(0); transform-origin: left; }
   /* A small play or pause mark in the corner says the clip can be stopped. */
   .clip__icon { position: absolute; top: 0.5rem; right: 0.5rem; width: 28px; height: 28px; border-radius: 50%; background: rgba(23, 19, 15, 0.55); }
   .clip__icon::before { content: ""; position: absolute; inset: 0; margin: auto; width: 8px; height: 10px; border-inline: 3px solid #fff; box-sizing: border-box; }
