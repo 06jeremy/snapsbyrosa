@@ -1,15 +1,11 @@
 ---
 import { Image } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
-import { TERMS, whatsapp } from '../lib/contact.ts';
+import { whatsapp } from '../lib/contact.ts';
+import { GENRES, workImage } from '../lib/work.ts';
 
-// Four stations, read left to right. Only steps with a real fact get a second line.
-const steps = [
-  { t: 'Message me' },
-  { t: 'Book', d: `${TERMS.depositPercent}% deposit` },
-  { t: 'Shoot', d: `Sneak peek in ${TERMS.sneakPeekHours} hours` },
-  { t: 'Receive', d: `Within ${TERMS.deliveryDays} days` },
-];
+// The five genres in the first screen, each with its cover photo (01.jpg), each opening its page.
+const covers = GENRES.map((g) => ({ ...g, src: workImage(g.slug, g.photos[0].file) }));
 ---
 <section class="hero panel" id="top">
   <div class="panel__bg">
@@ -29,25 +25,41 @@ const steps = [
       muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"
       data-wide="/video/hero-1920.mp4"
       data-narrow="/video/hero-1080.mp4"
+      data-tall="/video/hero-portrait.mp4"
     ></video>
   </div>
+  <button class="hero__pause" type="button" aria-label="Pause background video" hidden>
+    <svg class="hero__icon hero__icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
+    <svg class="hero__icon hero__icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+  </button>
 
   <div class="container hero__body">
-    <h1 class="hero__title display">Birthday portraits and content in The Hague.</h1>
-    <p class="hero__sub">Photos and short clips, shot and edited by me.</p>
-    <a href={whatsapp()} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
+    <h1 class="hero__title display">Photographer in The Hague.</h1>
+    <p class="hero__sub rise">Photos and short clips, shot and edited by me.</p>
+    <a href={whatsapp()} class="btn rise" style="--i: 1" target="_blank" rel="noopener">Book on WhatsApp</a>
   </div>
 
   <div class="container">
-    <ol class="steps" aria-label="How booking works">
-      {steps.map((s, i) => (
-        <li>
-          <span class="steps__n">{i + 1}</span>
-          <strong>{s.t}</strong>
-          {s.d && <span class="steps__d">{s.d}</span>}
+    <ul class="genres" aria-label="What I shoot">
+      {covers.map((g, i) => (
+        <li class="rise" style={`--i: ${i + 3}`}>
+          <a class="genres__tile" href={`/work/${g.slug}/`}>
+            <Image
+              src={g.src}
+              alt=""
+              width={480}
+              widths={[240, 360, 480]}
+              sizes="(max-width: 720px) 50vw, 18vw"
+              format="webp"
+              quality={68}
+              loading="eager"
+              decoding="async"
+            />
+            <span class="genres__name condensed">{g.title}</span>
+          </a>
         </li>
       ))}
-    </ol>
+    </ul>
   </div>
 </section>
 
@@ -57,31 +69,51 @@ const steps = [
     if (!v) return;
     var c = navigator.connection || {};
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || c.saveData) return;
-    v.addEventListener('playing', function () { v.classList.add('is-on'); });
-    v.src = innerWidth > 900 ? v.dataset.wide : v.dataset.narrow;
+    var b = document.querySelector('.hero__pause');
+    v.addEventListener('playing', function () { v.classList.add('is-on'); b.hidden = false; b.classList.remove('is-paused'); b.setAttribute('aria-label', 'Pause background video'); });
+    v.addEventListener('pause', function () { b.classList.add('is-paused'); b.setAttribute('aria-label', 'Play background video'); });
+    b.addEventListener('click', function () { if (v.paused) v.play().catch(function () {}); else v.pause(); });
+    /* A phone held upright gets a portrait cut with twice the vertical detail of the 1080 file. */
+    v.src = innerHeight > innerWidth && innerWidth <= 900 ? v.dataset.tall : innerWidth > 900 ? v.dataset.wide : v.dataset.narrow;
     v.play().catch(function () {});
   })();
 </script>
 
 <style>
+  /* A strip of the next section (which overlaps the hero's foot, see global.css --peek) stays
+     visible in the first screen, so the page never looks finished at the fold. The hero itself
+     stays full height: browsers treat a screen-filling photo as background for LCP. */
+  .hero { padding-bottom: calc(clamp(2rem, 6vh, 4rem) + var(--peek)); }
   .hero__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s var(--ease); }
   .hero__video.is-on { opacity: 1; }
+  /* The looping background video runs longer than five seconds, so it gets a pause button (WCAG 2.2.2). */
+  .hero__pause {
+    position: absolute; z-index: 2; top: clamp(1rem, 3vh, 1.75rem); right: clamp(1rem, 5vw, 4.5rem);
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background: rgba(23, 19, 15, 0.45); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); --press: 0.9;
+  }
+  .hero__pause[hidden] { display: none; }
+  .hero__icon { width: 20px; height: 20px; grid-area: 1 / 1; }
+  .hero__icon--play, .hero__pause.is-paused .hero__icon--pause { display: none; }
+  .hero__pause.is-paused .hero__icon--play { display: block; }
   .hero__body { display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem; margin-bottom: clamp(2rem, 6vh, 4rem); }
-  .hero__title { font-size: clamp(3.2rem, min(11.5vw, 15vh), 10.5rem); max-width: 14ch; }
-  .hero__sub { font-size: clamp(1.05rem, 1.6vw, 1.3rem); }
+  .hero__title { font-size: var(--fs-h1); max-width: 14ch; }
+  .hero__sub { font-size: var(--fs-lead); }
 
-  /* The process at a glance: one red line, four stations, one row at every width. */
-  .steps {
-    list-style: none;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem;
-    border-top: 2px solid var(--red);
+  /* What I shoot: five cover tiles in one row. */
+  .genres { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
+  .genres__tile { --press: 0.965; position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; background: #221c17; }
+  .genres__tile img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease); }
+  .genres__tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(23, 19, 15, 0.85), rgba(23, 19, 15, 0) 60%); }
+  .genres__name { position: absolute; z-index: 1; left: 0.75rem; bottom: 0.5rem; font-size: var(--fs-lead); }
+  .genres__tile:hover img { transform: scale(1.04); }
+  .genres__tile:hover .genres__name { color: var(--red); }
+  /* Phone: all five in view at once, three over two, no swiping. */
+  @media (max-width: 720px) {
+    .genres { grid-template-columns: repeat(6, 1fr); gap: 0.375rem; }
+    .genres li { grid-column: span 2; }
+    .genres li:nth-child(n + 4) { grid-column: span 3; }
+    .genres__tile { aspect-ratio: auto; height: clamp(5.5rem, 13vh, 7.5rem); }
+    .genres__name { left: 0.5rem; bottom: 0.35rem; }
   }
-  .steps li { position: relative; display: flex; flex-direction: column; gap: 0.1rem; padding-top: 0.9rem; }
-  .steps li::before {
-    content: ""; position: absolute; top: -7px; left: 0;
-    width: 12px; height: 12px; border-radius: 50%; background: var(--red);
-  }
-  .steps__n { font-size: 0.8rem; color: var(--smoke); font-variant-numeric: tabular-nums; }
-  .steps strong { font-size: clamp(1.05rem, 2vw, 1.5rem); font-weight: 800; font-stretch: 75%; line-height: 1.15; }
-  .steps__d { font-size: 0.875rem; line-height: 1.3; }
 </style>

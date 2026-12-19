@@ -1,38 +1,15 @@
 ---
 import { Image } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
-import { OFFERS, TERMS, whatsapp } from '../lib/contact.ts';
+import { PACKAGES, whatsapp } from '../lib/contact.ts';
 
-const b = OFFERS.birthday;
-const c = OFFERS.content;
+// The two fixed-price packages. Their text lives in contact.ts (shared with the genre pages).
 const offers = [
-  {
-    title: 'The Birthday Hour',
-    lines: [
-      `${b.hours} hour of shooting`,
-      `${b.photos} edited photos and a birthday reel`,
-      `Sneak peek within ${TERMS.sneakPeekHours} hours`,
-    ],
-    price: b.price,
-    note: `Book at least ${TERMS.birthdayLeadWeeks} weeks before your birthday. Dinner or party? Message me for a quote.`,
-    img: 'portfolio-12.jpg',
-    pos: '50% 28%',
-    msg: 'Hi Jeremy, I’d like to book a birthday portrait session.',
-  },
-  {
-    title: 'Content',
-    lines: [
-      'For your page or your business, one-off or monthly',
-      `${c.photos} edited photos and ${c.clips} short clips`,
-    ],
-    price: c.price,
-    img: 'portfolio-31.jpg',
-    pos: '50% 40%',
-    msg: 'Hi Jeremy, I’d like to book a content session.',
-  },
+  { ...PACKAGES.birthday, img: 'portfolio-12.jpg', pos: '50% 28%' },
+  { ...PACKAGES.content, img: 'portfolio-31.jpg', pos: '50% 40%' },
 ];
 ---
-<section class="offer" id="offer" aria-label="What I offer">
+<section class="offer" id="offer" aria-label="Packages">
   {offers.map((o) => (
     <article class="panel offer__panel">
       <div class="panel__bg">
@@ -54,7 +31,7 @@ const offers = [
           {o.lines.map((l) => <li>{l}</li>)}
         </ul>
         <p class="offer__price">From €{o.price}</p>
-        <a href={whatsapp(o.msg)} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
+        <a href={whatsapp(o.msg)} class="btn" target="_blank" rel="noopener">Book this shoot</a>
         {o.note && <p class="offer__note">{o.note}</p>}
       </div>
     </article>
@@ -65,10 +42,10 @@ const offers = [
   .offer { display: grid; grid-template-columns: 1fr 1fr; }
   .offer__panel { padding-inline: 0; }
   .offer__body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-  .offer__title { font-size: clamp(3rem, 8vw, 7.5rem); }
-  .offer__lines { list-style: none; font-size: clamp(1.05rem, 1.5vw, 1.2rem); line-height: 1.45; }
-  .offer__price { font-size: 1.6rem; font-weight: 800; font-stretch: 75%; margin: 0.25rem 0 0.5rem; }
-  .offer__note { font-size: 0.95rem; color: var(--bone); opacity: 0.85; }
+  .offer__title { font-size: var(--fs-h2); }
+  .offer__lines { list-style: none; font-size: var(--fs-body); line-height: 1.45; }
+  .offer__price { font-size: var(--fs-lead); font-weight: 800; font-stretch: 75%; margin: 0.25rem 0 0.5rem; }
+  .offer__note { font-size: var(--fs-small); color: var(--bone); opacity: 0.85; }
   @media (max-width: 820px) {
     .offer { grid-template-columns: 1fr; }
     .offer__panel { min-height: 80svh; }

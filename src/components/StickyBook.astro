@@ -1,13 +1,17 @@
 ---
 import { whatsapp } from '../lib/contact.ts';
+// `msg` pre-fills the WhatsApp message (a genre page passes its own).
+const { msg } = Astro.props as { msg?: string };
 ---
-<a class="sticky btn" href={whatsapp()} target="_blank" rel="noopener" aria-hidden="true" tabindex="-1">Book on WhatsApp</a>
+<a class="sticky btn" href={whatsapp(msg)} target="_blank" rel="noopener" aria-hidden="true" tabindex="-1">Book on WhatsApp</a>
 
 <script is:inline>
-  // Phone only: keep the booking button in thumb reach once the page buttons scroll away.
+  // Keep one booking button in view once the page's own booking buttons scroll away;
+  // it hides whenever another booking button is on screen, so there is never more than one, and while the
+  // client video is on screen, so no second control sits on top of the film.
   (function () {
     var bar = document.querySelector('.sticky');
-    var spots = document.querySelectorAll('.hero .btn, #contact .btn, .footer');
+    var spots = document.querySelectorAll('.nav__cta, .hero .btn, .offer .btn, #contact .btn, #book .btn, #book .book__other, .footer, .proof__media');
     if (!bar || !('IntersectionObserver' in window)) return;
     var seen = new Set();
     var io = new IntersectionObserver(function (entries) {
@@ -22,15 +26,19 @@ import { whatsapp } from '../lib/contact.ts';
 </script>
 
 <style>
-  .sticky { display: none; }
+  .sticky {
+    position: fixed; z-index: 30;
+    /* On the right gutter, the same line as the right edge of the photos and the menu. */
+    right: var(--gutter, 2rem); bottom: 2rem;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    transform: translateY(calc(100% + 2.5rem)); transition: transform 0.35s var(--ease);
+  }
+  .sticky.is-on { transform: none; }
+  .sticky.is-on:active { transform: scale(0.97); transition-duration: 0.15s; }
   @media (max-width: 720px) {
     .sticky {
       display: flex; justify-content: center;
-      position: fixed; z-index: 30;
       left: 1rem; right: 1rem; bottom: max(1rem, env(safe-area-inset-bottom));
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
-      transform: translateY(160%); transition: transform 0.35s var(--ease);
     }
-    .sticky.is-on { transform: none; }
   }
 </style>

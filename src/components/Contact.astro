@@ -2,28 +2,96 @@
 import { Image } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
 import { whatsapp, EMAIL, INSTAGRAM, TERMS } from '../lib/contact.ts';
+
+// Four stations, read left to right. Only steps with a real fact get a second line.
+const steps = [
+  { t: 'Message me' },
+  { t: 'Book', d: `${TERMS.depositPercent}% deposit` },
+  { t: 'Shoot' },
+  { t: 'Receive', d: 'Sneak peek first' },
+];
 ---
 <section class="contact panel" id="contact" aria-labelledby="contact-title">
   <div class="panel__bg">
-    <Image src={getLocalImage('14.jpg')} alt="" widths={[768, 1280, 1920]} sizes="100vw" format="webp" quality={68} loading="lazy" decoding="async" style="object-position: 50% 45%" />
+    <Image class="contact__photo" src={getLocalImage('14.jpg')} alt="" widths={[768, 1280, 1920]} sizes="100vw" format="webp" quality={68} loading="lazy" decoding="async" />
   </div>
   <div class="container contact__body">
-    <h2 id="contact-title" class="display contact__title">Book a session.</h2>
-    <p class="contact__cap">I take {TERMS.shootsPerWeek} shoots a week.</p>
-    <a href={whatsapp()} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
-    <ul class="contact__alt">
-      <li>Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
-      <li>Instagram <a href={INSTAGRAM} target="_blank" rel="noopener">@snapsbyrosa</a></li>
-    </ul>
+    <div class="contact__main">
+      <h2 id="contact-title" class="display contact__title">Book a session.</h2>
+      <p class="contact__cap">I take {TERMS.shootsPerWeek} shoots a week.</p>
+      <figure class="contact__quote">
+        <blockquote><p>“From the very first email that I received from Jeremy, just how detail-oriented he was, how professional his language was, I felt very comfortable booking him.”</p></blockquote>
+        <figcaption><strong>Akeela Martin</strong>, Public Relations Manager, Caribbean Shipping Association</figcaption>
+      </figure>
+    </div>
+    <div class="contact__plan">
+      <ol class="steps" aria-label="How booking works">
+        {steps.map((s, i) => (
+          <li>
+            <span class="steps__n">{i + 1}</span>
+            <strong>{s.t}</strong>
+            {s.d && <span class="steps__d">{s.d}</span>}
+          </li>
+        ))}
+      </ol>
+      <a href={whatsapp()} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
+      <ul class="contact__alt">
+        <li>Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
+        <li>Instagram <a href={INSTAGRAM} target="_blank" rel="noopener">@snapsbyrosa</a></li>
+      </ul>
+    </div>
   </div>
 </section>
 
 <style>
   .contact { min-height: 80svh; }
   .contact__body { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }
-  .contact__title { font-size: clamp(3.4rem, 12vw, 11rem); }
-  .contact__cap { font-size: clamp(1.05rem, 1.5vw, 1.2rem); margin-top: -0.5rem; }
+  .contact__title { font-size: var(--fs-h2); }
+  .contact__cap { font-size: var(--fs-lead); margin-top: -0.5rem; }
+  /* What a client felt at exactly this step, the first message, set beside the button that starts it. */
+  .contact__quote { max-width: 40rem; padding-left: 1.25rem; border-left: 2px solid var(--red); }
+  .contact__quote blockquote { font-size: var(--fs-body); line-height: 1.45; font-weight: 600; }
+  .contact__quote figcaption { margin-top: 0.6rem; font-size: var(--fs-small); line-height: 1.4; color: color-mix(in srgb, var(--bone) 78%, transparent); }
+  .contact__quote figcaption strong { color: var(--bone); font-weight: 600; }
   .contact__alt { list-style: none; display: flex; flex-direction: column; gap: 0.25rem; }
   .contact__alt a { display: inline-block; padding-block: 0.7rem; border-bottom: 1px solid currentColor; }
   .contact__alt a:hover { color: var(--smoke); }
+
+  /* The process at a glance: one red line, four stations, one row at every width, at the moment of booking. */
+  .steps {
+    list-style: none;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem;
+    border-top: 2px solid var(--red);
+  }
+  .steps li { position: relative; display: flex; flex-direction: column; gap: 0.1rem; padding-top: 0.9rem; }
+  .steps li::before {
+    content: ""; position: absolute; top: -7px; left: 0;
+    width: 12px; height: 12px; border-radius: 50%; background: var(--red);
+  }
+  .steps__n { font-size: var(--fs-small); color: var(--smoke); font-variant-numeric: tabular-nums; }
+  .steps strong { font-size: var(--fs-lead); font-weight: 800; font-stretch: 75%; line-height: 1.15; }
+  .steps__d { font-size: var(--fs-small); line-height: 1.3; }
+  .contact .steps { width: 100%; max-width: 900px; margin-top: 1rem; }
+
+  /* The photo's subject stands upright in a wide frame: the crop keeps his head in view. */
+  .contact__photo { object-position: 50% 35%; }
+
+  /* Phone and tablet: one column, as before (the wrappers drop out of the layout): title, button,
+     other ways in, then the four stations. */
+  .contact__main, .contact__plan { display: contents; }
+  .contact .steps { order: 1; }
+  /* Desktop: the plan and the action in one block on the left, below the title: first the four stations,
+     then the button that starts them, then the other ways in, on a dark, blurred panel so the small type
+     reads on a calm ground. The rest of the width stays with the photo. */
+  @media (min-width: 1024px) {
+    .contact__main { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }
+    .contact__plan {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 1.75rem;
+      width: min(100%, 40rem); margin-top: 0.5rem; padding: clamp(1.5rem, 2vw, 2.25rem); border-radius: 2px;
+      background: rgba(23, 19, 15, 0.72); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    }
+    .contact .steps { order: 0; max-width: none; margin-top: 0.5rem; }
+    .contact__plan .steps__d { font-size: var(--fs-body); line-height: 1.4; color: color-mix(in srgb, var(--bone) 82%, transparent); }
+    .contact__plan .contact__alt { flex-direction: row; flex-wrap: wrap; gap: 0 2rem; margin-top: -0.75rem; }
+  }
 </style>

@@ -1,40 +1,160 @@
 ---
 import { Image } from 'astro:assets';
-import { getLocalImage } from '../lib/images.ts';
-
-// One real client video. Poster is a plain /public path: it feeds the
-// <video poster> attribute directly, not astro:assets.
+import face from '../assets/img/akeela-face.jpg';
+// One real client video, straight after the hero. It plays muted on its own once it is in
+// view (pausing outside it); a tap anywhere on it turns the sound on and starts it from the
+// beginning. The pause button meets WCAG 2.2.2 for moving content longer than five seconds.
+// Poster is a plain /public path: it feeds the <video poster> attribute directly.
 const video = {
-  src: '/video/testimonial-akeela-csa.mp4',
+  src: '/video/testimonial-akeela-720.mp4',
   poster: '/img/testimonial-akeela-poster.jpg',
   name: 'Akeela Martin',
-  role: 'CSA',
+  role: 'Public Relations Manager, Caribbean Shipping Association',
+  quote: 'Jeremy superseded my expectation from the very first clip.',
 };
 ---
 <section class="proof panel" id="proof" aria-labelledby="proof-title">
-  <div class="panel__bg">
-    <Image src={getLocalImage('portfolio-32.jpg')} alt="" widths={[768, 1280, 1920]} sizes="100vw" format="webp" quality={60} loading="lazy" decoding="async" style="object-position: 50% 30%" />
-  </div>
   <div class="container proof__in">
     <div class="proof__text">
-      <h2 id="proof-title" class="display proof__title">What clients say</h2>
-      <p class="proof__who"><strong>{video.name}</strong>, {video.role}</p>
+      <div class="proof__head">
+        <Image class="proof__face" src={face} alt={`${video.name} in the client video`} widths={[96, 192]} sizes="(min-width: 900px) 6rem, 3.2rem" format="webp" quality={70} loading="eager" />
+        <h2 id="proof-title" class="display proof__title">What clients say</h2>
+      </div>
+      <figure class="proof__foot">
+        <blockquote class="proof__quote"><p>“{video.quote}”</p></blockquote>
+        <figcaption class="proof__who"><strong>{video.name}</strong>, {video.role}</figcaption>
+      </figure>
     </div>
-    <video class="proof__video" controls playsinline preload="none" poster={video.poster}>
-      <source src={video.src} type="video/mp4" />
-      Your browser can’t play this video.
-    </video>
+    <div class="proof__media" data-state="idle">
+      <video
+        class="proof__video"
+        muted loop playsinline preload="none"
+        poster={video.poster}
+        data-src={video.src}
+        aria-label={`${video.name}, ${video.role}, on working with Jeremy`}
+      ></video>
+      <button class="proof__sound" type="button" aria-pressed="false">
+        <span class="proof__pill">
+          <svg class="proof__icon proof__icon--off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l4 6M21 9l-4 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="proof__icon proof__icon--on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          <span class="proof__label">Tap for sound</span>
+        </span>
+      </button>
+      <button class="proof__pause" type="button" aria-label="Pause video">
+        <svg class="proof__icon proof__icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
+        <svg class="proof__icon proof__icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      </button>
+    </div>
   </div>
 </section>
 
+<script is:inline>
+  (function () {
+    var box = document.querySelector('.proof__media');
+    if (!box) return;
+    var v = box.querySelector('video'), sound = box.querySelector('.proof__sound'), pause = box.querySelector('.proof__pause');
+    var label = sound.querySelector('.proof__label');
+    var c = navigator.connection || {};
+    var auto = !matchMedia('(prefers-reduced-motion: reduce)').matches && !c.saveData;
+    var heard = false, held = false, seen = false;
+    box.dataset.auto = auto ? 'on' : 'off';
+
+    function load() { if (!v.src) { v.src = v.dataset.src; v.load(); } }
+    function state() {
+      box.dataset.state = v.paused ? 'paused' : 'playing';
+      sound.setAttribute('aria-pressed', String(!v.muted));
+      label.textContent = v.muted ? (v.paused && !auto ? 'Play with sound' : 'Tap for sound') : 'Sound off';
+      pause.setAttribute('aria-label', v.paused ? 'Play video' : 'Pause video');
+    }
+    function go() { load(); var p = v.play(); if (p) p.catch(function () { auto = false; box.dataset.auto = 'off'; state(); }); }
+
+    ['play', 'pause', 'volumechange'].forEach(function (t) { v.addEventListener(t, state); });
+
+    sound.addEventListener('click', function () {
+      if (v.muted) {
+        if (!heard) { heard = true; v.currentTime = 0; }
+        v.muted = false; held = false; go();
+      } else {
+        v.muted = true;
+      }
+      state();
+    });
+    pause.addEventListener('click', function () {
+      if (v.paused) { held = false; go(); } else { held = true; v.pause(); }
+    });
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { if (es[0].isIntersecting) load(); }, { rootMargin: '150px 0px' }).observe(box);
+      new IntersectionObserver(function (es) {
+        seen = es[0].isIntersecting;
+        if (seen && !held && (auto || !v.muted)) go();
+        else if (!seen && !v.paused) v.pause();
+      }, { threshold: 0.4 }).observe(box);
+    }
+    state();
+  })();
+</script>
+
 <style>
-  .proof::after { background: linear-gradient(180deg, rgba(23,19,15,0.78) 0%, rgba(23,19,15,0.9) 100%); }
-  .proof { justify-content: center; }
-  .proof__in { display: grid; grid-template-columns: 1fr auto; gap: clamp(2rem, 6vw, 6rem); align-items: center; }
-  .proof__title { font-size: clamp(3.2rem, 9vw, 8.5rem); }
-  .proof__who { margin-top: 1.25rem; font-size: 1.15rem; }
-  .proof__video { width: min(340px, 80vw); aspect-ratio: 9 / 16; object-fit: cover; background: var(--night); border-radius: 2px; }
+  .proof::after { display: none; }
+  /* Starts at the top, so the title is what peeks into the first screen. */
+  .proof { background: var(--night); margin-top: calc(-1 * var(--peek)); justify-content: flex-start; min-height: 0; padding-top: clamp(2.5rem, 6vh, 4rem); padding-bottom: clamp(4rem, 10vh, 7rem); }
+  /* Desktop: the video at about four fifths of the screen height, right on the gutter; the text
+     column beside it shares its top and bottom edge (title at the top, who speaks at the foot). */
+  .proof__in { display: grid; grid-template-columns: 1fr auto; gap: clamp(2rem, 6vw, 6rem); align-items: stretch; }
+  .proof__text { display: flex; flex-direction: column; justify-content: space-between; }
+  /* Same size as the other section headings (Work, Contact), below the page's H1. */
+  .proof__title { font-size: var(--fs-h2); }
+  .proof__foot { margin-top: 1.5rem; }
+  .proof__quote { font-size: var(--fs-h3); font-weight: 700; line-height: 1.15; max-width: 22ch; text-wrap: balance; }
+  .proof__who { margin-top: 1rem; font-size: var(--fs-body); color: var(--smoke); }
+  .proof__who strong { color: var(--bone); font-weight: 600; }
+  /* A face in the strip that peeks into the first screen: people look at people before headings. */
+  .proof__head { display: flex; align-items: center; gap: clamp(0.875rem, 2.5vw, 1.5rem); }
+  .proof__face { flex: none; width: clamp(3.2rem, 7vw, 6rem); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
+  /* Wide screens: the film right on the gutter, the text column directly beside it: the heading at
+     the top, the quote and who speaks at the foot, on a hairline level with the bottom of the film. */
+  @media (min-width: 1024px) {
+    .proof__in { grid-template-columns: minmax(0, 1fr) auto; gap: clamp(2.5rem, 4vw, 5rem); }
+    .proof__foot { margin: 0; }
+    .proof__who { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid color-mix(in srgb, var(--bone) 22%, transparent); }
+    .proof__head { align-items: flex-start; }
+  }
+
+  .proof__media { position: relative; height: min(80svh, 54rem, 80vw); width: auto; aspect-ratio: 9 / 16; background: var(--night); border-radius: 2px; overflow: hidden; }
+  .proof__video { width: 100%; height: 100%; object-fit: cover; }
+
+  .proof__sound { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0.875rem; --press: 1; }
+  .proof__pill {
+    display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 1rem 0 0.8rem;
+    border-radius: 999px; background: rgba(23, 19, 15, 0.62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    font-size: var(--fs-small); font-weight: 600; color: #fff;
+    transition: transform 0.6s var(--spring), background 0.3s var(--ease);
+  }
+  .proof__sound.is-pressed .proof__pill { transform: scale(0.94); transition-duration: 0.12s; }
+  .proof__sound:hover .proof__pill { background: rgba(23, 19, 15, 0.8); }
+  .proof__sound:focus-visible { outline: none; }
+  .proof__sound:focus-visible .proof__pill { outline: 2px solid var(--bone); outline-offset: 3px; }
+
+  .proof__pause {
+    position: absolute; top: 0.625rem; right: 0.625rem; width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center; color: #fff;
+    background: rgba(23, 19, 15, 0.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    --press: 0.9;
+  }
+  /* No autoplay (reduced motion, data saver): the pill sits in the middle as the play button. */
+  .proof__media[data-auto="off"][data-state="paused"] .proof__sound { align-items: center; justify-content: center; }
+  .proof__icon { width: 20px; height: 20px; }
+  .proof__pause .proof__icon { grid-area: 1 / 1; }
+  .proof__icon--on, .proof__icon--play { display: none; }
+  .proof__sound[aria-pressed="true"] .proof__icon--off { display: none; }
+  .proof__sound[aria-pressed="true"] .proof__icon--on { display: block; }
+  .proof__media[data-state="paused"] .proof__icon--pause, .proof__media[data-state="idle"] .proof__icon--pause { display: none; }
+  .proof__media[data-state="paused"] .proof__icon--play, .proof__media[data-state="idle"] .proof__icon--play { display: block; }
+
   @media (max-width: 720px) {
-    .proof__in { grid-template-columns: 1fr; }
+    .proof__in { grid-template-columns: 1fr; gap: 1.75rem; }
+    /* Fits whole between the top of the screen and the booking bar, with no strip of page left over. */
+    .proof__media { width: auto; height: min(calc(100svh - 9.5rem), calc((100vw - 2 * var(--gutter, 1.25rem)) * 16 / 9)); max-width: 100%; justify-self: center; }
   }
 </style>

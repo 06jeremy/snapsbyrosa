@@ -1,0 +1,143 @@
+---
+// Two recent client jobs, shown on the events and brands pages right before the booking block:
+// who it was for, what was made, what came of it, and three short silent clips of the work.
+// Facts: Fundamenten\SNAPSBYROSA (Besluit 10, Referenties). Never a price, and no names of
+// minors or schools. Clips: four-second silent cuts from the delivered work, 540x960, in /video/cases/.
+type Clip = { src: string; label: string };
+type Case = {
+  id: 'csa' | 'favela';
+  client: string;
+  title: string;
+  when: string;
+  did: string;
+  quote?: { text: string; name: string; role: string };
+  result?: string;
+  clips: Clip[];
+};
+
+const v = (n: string) => `/video/cases/${n}`;
+const CASES: Case[] = [
+  {
+    id: 'csa',
+    client: 'Caribbean Shipping Association',
+    title: 'Caribbean Shipping Executives Conference',
+    when: 'Curaçao, May 2026',
+    did: 'Three conference days covered live: real-time social media, interviews, photography, video and a daily highlight.',
+    quote: {
+      text: 'Persons who did not attend the event said that they looked at our social media content throughout the event and were experiencing FOMO.',
+      name: 'Akeela Martin',
+      role: 'Public Relations Manager, Caribbean Shipping Association',
+    },
+    clips: [
+      { src: v('placeholder-1'), label: 'Opening reel' },
+      { src: v('placeholder-2'), label: 'Arrivals' },
+      { src: v('placeholder-talk'), label: 'On stage' },
+    ],
+  },
+  {
+    id: 'favela',
+    client: 'Favela Street Kòrsou',
+    title: 'Time4Shine finals and a jersey launch',
+    when: 'Curaçao, June 2026',
+    did: 'A high school street football final on Brionplein and, two days later, the jersey release with Pakaya. Stories went out live on both days, with two reels for Instagram and TikTok.',
+    result: 'Delivered on schedule; the stories and the second reel were edited and posted the same day.',
+    clips: [
+      { src: v('favela-finals'), label: 'Finals reel' },
+      { src: v('favela-launch'), label: 'Launch reel' },
+      { src: v('favela-story'), label: 'Live story' },
+    ],
+  },
+];
+
+const { first = 'csa' } = Astro.props as { first?: Case['id'] };
+const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 1 : 0));
+---
+<section class="container cases" aria-labelledby="cases-title">
+  <h2 id="cases-title" class="display cases__title">Client work</h2>
+  {cases.map((c) => (
+    <article class="case reveal" aria-labelledby={`case-${c.id}`}>
+      <div class="case__text">
+        <p class="case__client">{c.client}</p>
+        <h3 id={`case-${c.id}`} class="condensed case__name">{c.title}</h3>
+        <p class="case__when">{c.when}</p>
+        <p class="case__did">{c.did}</p>
+        {c.quote && (
+          <figure class="case__quote">
+            <blockquote><p>“{c.quote.text}”</p></blockquote>
+            <figcaption><strong>{c.quote.name}</strong>, {c.quote.role}</figcaption>
+          </figure>
+        )}
+        {c.result && <p class="case__result">{c.result}</p>}
+      </div>
+      <ul class="case__clips">
+        {c.clips.map((k) => (
+          <li>
+            <button class="clip" type="button" aria-pressed="true" aria-label={`${k.label}: pause`}>
+              <video muted loop playsinline preload="none" poster={`${k.src}.jpg`} data-src={`${k.src}.mp4`} aria-hidden="true"></video>
+              <span class="clip__icon" aria-hidden="true"></span>
+            </button>
+            <span class="clip__label">{k.label}</span>
+          </li>
+        ))}
+      </ul>
+    </article>
+  ))}
+</section>
+
+<script is:inline>
+  (function () {
+    // Silent loops play only while in view; with reduced motion or data saver they wait for a tap.
+    // A tap pauses or plays a clip (WCAG 2.2.2: moving content longer than five seconds).
+    var c = navigator.connection || {};
+    var auto = !matchMedia('(prefers-reduced-motion: reduce)').matches && !c.saveData;
+    document.querySelectorAll('.clip').forEach(function (b) {
+      var v = b.querySelector('video'), label = b.parentNode.querySelector('.clip__label').textContent;
+      var held = !auto;
+      function set() { var on = !v.paused; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', label + (on ? ': pause' : ': play')); }
+      function go() { if (!v.src) v.src = v.dataset.src; var p = v.play(); if (p) p.catch(function () { held = true; set(); }); }
+      v.addEventListener('play', set); v.addEventListener('pause', set);
+      b.addEventListener('click', function () { if (v.paused) { held = false; go(); } else { held = true; v.pause(); } });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (es) {
+          if (es[0].isIntersecting) { if (!held) go(); } else if (!v.paused) v.pause();
+        }, { threshold: 0.5 }).observe(b);
+      }
+      set();
+    });
+  })();
+</script>
+
+<style>
+  .cases { margin-top: clamp(4rem, 10vh, 7rem); display: flex; flex-direction: column; gap: clamp(3rem, 8vh, 5rem); }
+  .cases__title { font-size: var(--fs-h2); margin-bottom: calc(-1 * clamp(1.5rem, 5vh, 3rem)); }
+  /* Text beside the clips on wide screens; the clips keep one height so the three read as a strip. */
+  .case { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem clamp(3rem, 6vw, 8rem); align-items: start; padding-top: clamp(1.5rem, 3vw, 2.25rem); border-top: 1px solid rgba(236, 231, 223, 0.18); }
+  .case__text { display: flex; flex-direction: column; align-items: flex-start; max-width: 60ch; }
+  .case__client { font-size: var(--fs-small); font-weight: 600; color: var(--smoke); }
+  .case__name { font-size: var(--fs-h3); margin-top: 0.5rem; }
+  .case__when { font-size: var(--fs-small); color: var(--smoke); margin-top: 0.5rem; }
+  .case__did { font-size: var(--fs-body); line-height: 1.5; margin-top: 1.25rem; max-width: 52ch; }
+  .case__quote { margin-top: 2rem; padding-left: 1.25rem; border-left: 2px solid var(--red); }
+  .case__quote blockquote { font-size: var(--fs-lead); line-height: 1.4; font-weight: 600; max-width: 46ch; }
+  .case__quote figcaption { margin-top: 0.75rem; font-size: var(--fs-small); color: var(--smoke); }
+  .case__quote figcaption strong { color: var(--bone); font-weight: 600; }
+  .case__result { margin-top: 2rem; padding-left: 1.25rem; border-left: 2px solid var(--red); font-size: var(--fs-body); line-height: 1.5; max-width: 46ch; }
+
+  .case__clips { list-style: none; display: grid; grid-template-columns: repeat(3, auto); gap: 0.5rem; }
+  .case__clips li { display: flex; flex-direction: column; gap: 0.5rem; }
+  .clip { position: relative; display: block; height: min(56svh, 30rem); aspect-ratio: 9 / 16; background: #221c17; border-radius: 2px; overflow: hidden; --press: 0.97; }
+  .clip video { width: 100%; height: 100%; object-fit: cover; }
+  /* A small play or pause mark in the corner says the clip can be stopped. */
+  .clip__icon { position: absolute; top: 0.5rem; right: 0.5rem; width: 28px; height: 28px; border-radius: 50%; background: rgba(23, 19, 15, 0.55); }
+  .clip__icon::before { content: ""; position: absolute; inset: 0; margin: auto; width: 8px; height: 10px; border-inline: 3px solid #fff; box-sizing: border-box; }
+  .clip[aria-pressed="false"] .clip__icon::before { width: 0; height: 0; border-inline: 0; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent #fff; margin-left: 10px; }
+  .clip:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
+  .clip__label { font-size: var(--fs-small); color: var(--smoke); }
+
+  @media (max-width: 1023px) {
+    .case { grid-template-columns: 1fr; }
+    /* Three in a row across the full width on a phone or tablet. */
+    .case__clips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .clip { height: auto; width: 100%; }
+  }
+</style>

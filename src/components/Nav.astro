@@ -1,22 +1,34 @@
 ---
 import { whatsapp } from '../lib/contact.ts';
 // `light` is for pages on the light theme (legal): dark type, no photo behind.
-const { light = false } = Astro.props;
+// `msg` pre-fills the WhatsApp message (a genre page passes its own).
+// `cta={false}` drops the book link where the hero already shows the same button.
+// `work={false}` drops the Work link on the home page, where the genres are already in view.
+const { light = false, msg, cta = true, work = true } = Astro.props as { light?: boolean; msg?: string; cta?: boolean; work?: boolean };
 ---
 <header class={`nav${light ? ' nav--light' : ''}`}>
   <div class="container nav__in">
     <a href="/" class="nav__brand condensed" aria-label="SNAPSBYROSA home">SNAPSBYROSA</a>
-    <a href={whatsapp()} class="nav__cta" target="_blank" rel="noopener">Book on WhatsApp</a>
+    <div class="nav__links">
+      {work && <a href="/#work" class="nav__link">Work</a>}
+      {cta && <a href={whatsapp(msg)} class="nav__cta" target="_blank" rel="noopener">Book on WhatsApp</a>}
+    </div>
   </div>
 </header>
 
 <style>
   .nav { position: absolute; inset: 0 0 auto 0; z-index: 20; padding-block: 1.25rem; color: var(--bone); }
+  /* The empty part of the bar lets taps through, so controls under it (the hero's pause button) work. */
+  .nav, .nav * { pointer-events: none; }
+  .nav a, .nav button { pointer-events: auto; }
   .nav--light { color: var(--ink); }
   .nav__in { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-  .nav__brand { font-size: 1.5rem; display: inline-flex; align-items: center; min-height: 44px; }
+  .nav__links { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); }
+  .nav__link { font-size: var(--fs-small); font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; transition: color 0.3s var(--ease); }
+  .nav__link:hover { color: var(--red); }
+  .nav__brand { font-size: var(--fs-lead); display: inline-flex; align-items: center; min-height: 44px; }
   .nav__cta {
-    font-size: 0.95rem; font-weight: 600;
+    font-size: var(--fs-small); font-weight: 700;
     display: inline-flex; align-items: center; min-height: 44px;
     border-bottom: 2px solid var(--red);
     transition: color 0.3s var(--ease);

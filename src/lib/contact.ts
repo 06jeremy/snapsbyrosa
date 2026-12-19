@@ -29,4 +29,52 @@ export const OFFERS = {
     photos: 15,
     clips: 3,
   },
+  // Monthly content: one content shoot a month at a lower price per shoot, for at least three months.
+  retainer: {
+    price: 360,         // euro a month
+    minMonths: 3,
+  },
+};
+
+// How each package reads on the site (home page and its genre page).
+const b = OFFERS.birthday;
+const c = OFFERS.content;
+const r = OFFERS.retainer;
+export const PACKAGES = {
+  birthday: {
+    title: 'The Birthday Hour',
+    cta: 'Book The Birthday Hour',
+    lines: [
+      `${b.hours} hour of shooting`,
+      `${b.photos} edited photos and a birthday reel`,
+      `Sneak peek within ${TERMS.sneakPeekHours} hours`,
+    ],
+    price: b.price,
+    note: `Book at least ${TERMS.birthdayLeadWeeks} weeks before your birthday. Dinner or party? Message me for a quote.`,
+    msg: 'Hi Jeremy, I’d like to book a birthday portrait session.',
+  },
+  content: {
+    title: 'Content',
+    cta: 'Book a content shoot',
+    lines: [
+      'One shoot for your page or your business',
+      `${c.photos} edited photos and ${c.clips} short clips`,
+    ],
+    price: c.price,
+    // Home page only; the brands page shows the monthly plan as its own card.
+    note: `Or €${r.price} a month for one shoot every month, minimum ${r.minMonths} months.`,
+    msg: 'Hi Jeremy, I’d like to book a content session.',
+  },
+  retainer: {
+    title: 'Monthly content',
+    cta: 'Start monthly content',
+    lines: [
+      'One content shoot every month',
+      `${c.photos} edited photos and ${c.clips} short clips each month`,
+      `Minimum ${r.minMonths} months`,
+    ],
+    price: r.price,
+    note: '',
+    msg: 'Hi Jeremy, I’d like to talk about monthly content shoots.',
+  },
 };

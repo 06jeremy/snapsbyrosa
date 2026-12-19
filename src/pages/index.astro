@@ -1,9 +1,10 @@
 ---
-// One landing page: hero with the booking process, what I offer, client video, who I am, book.
+// One landing page: hero with the five genres, client video, the work per genre, the packages, who I am, book.
 // The earlier full design lives on branch archive/v1-full-site (tag v1-full-site).
 import Layout from '../layouts/Layout.astro';
 import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
+import Work from '../components/Work.astro';
 import Offer from '../components/Offer.astro';
 import Proof from '../components/Proof.astro';
 import About from '../components/About.astro';
@@ -14,11 +15,12 @@ import StickyBook from '../components/StickyBook.astro';
 
 <Layout path="/">
   <a href="#main" class="skip-link">Skip to content</a>
-  <Nav />
+  <Nav cta={false} work={false} />
   <main id="main">
     <Hero />
-    <Offer />
     <Proof />
+    <Work />
+    <Offer />
     <About />
     <Contact />
   </main>

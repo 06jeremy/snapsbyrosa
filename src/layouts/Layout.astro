@@ -2,23 +2,29 @@
 import '../styles/global.css';
 import fontUrl from '../assets/fonts/archivo-latin-wdth-normal.woff2?url';
 import Analytics from '../components/Analytics.astro';
+import { GENRES } from '../lib/work.ts';
+import { PACKAGES } from '../lib/contact.ts';
+const BUSINESS = 'Weddings, sport, portraits, events and brands. Photos and short clips, shot and edited by Jeremy Rosa in The Hague.';
+// `pageLd`: extra search data for one page (a genre page passes its gallery).
 const {
-  title = 'SNAPSBYROSA — Birthday portraits and content, The Hague',
-  description = 'Photos and short clips for the days you want to keep. Birthday portraits and content, shot and edited by Jeremy Rosa in The Hague.',
+  title = 'SNAPSBYROSA — Photographer in The Hague',
+  description = BUSINESS,
   path = '/',
   theme = 'dark',
+  pageLd = [],
+  image,
 } = Astro.props;
 const site = 'https://snapsbyrosa.com';
 const canonical = site + path;
-// Social-share image: plain file in /public so scrapers get a stable URL.
-const ogImage = `${site}/img/og-cover.jpg`;
+// Social-share image: plain file in /public so scrapers get a stable URL;
+// a genre page passes its own cover so a shared link previews that genre.
+const ogImage = image ? new URL(image, site).href : `${site}/img/og-cover.jpg`;
 
-const jsonLd = {
-  '@context': 'https://schema.org',
+const business = {
   '@type': 'ProfessionalService',
   '@id': `${site}/#business`,
   name: 'SNAPSBYROSA',
-  description,
+  description: BUSINESS,
   url: site + '/',
   image: ogImage,
   email: 'info@snapsbyrosa.com',
@@ -35,19 +41,27 @@ const jsonLd = {
   founder: { '@type': 'Person', name: 'Jeremy Jordan Rosa', jobTitle: 'Photographer and videographer' },
   hasOfferCatalog: {
     '@type': 'OfferCatalog',
-    name: 'Sessions',
-    itemListElement: [
-      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Birthday portraits' } },
-      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Content: photos and short clips' } },
-    ],
+    name: 'Photography',
+    itemListElement: GENRES.map((g) => {
+      const pkg = g.offer ? PACKAGES[g.offer] : null;
+      return {
+        '@type': 'Offer',
+        itemOffered: { '@type': 'Service', name: pkg ? `${g.role}: ${pkg.title}` : g.role, url: `${site}/work/${g.slug}/` },
+        ...(pkg && { priceSpecification: { '@type': 'PriceSpecification', minPrice: pkg.price, priceCurrency: 'EUR' } }),
+      };
+    }),
   },
 };
+const jsonLd = { '@context': 'https://schema.org', '@graph': [business, ...pageLd] };
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Opt-in for page transitions, inline so it is parsed with the HTML: from an external file Chrome
+         sometimes read it as off on a cold first visit and dropped the transition. Reduced motion: the script skips it. -->
+    <style is:inline>@view-transition { navigation: auto; }</style>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -71,9 +85,121 @@ const jsonLd = {
     <meta name="twitter:image" content={ogImage} />
 
     <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>
+      // A tapped photo carries over to the page it opens, and back. Runs in <head> so the
+      // pagereveal listener exists before the first paint.
+      (() => {
+        const d = document.documentElement, KEY = 'sbr-photo', NAME = 'photo';
+        d.classList.add('js');
+        const still = matchMedia('(prefers-reduced-motion: reduce)');
+        const onGenre = /^\/work\/[^/]+\/$/.test(location.pathname);
+        const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+        const target = () => {
+          if (onGenre) { const f = (location.hash && document.querySelector(location.hash)) || document.getElementById('photo-1'); return f && f.querySelector('img'); }
+          const href = sessionStorage.getItem(KEY);
+          const a = href && [...document.querySelectorAll('a[href^="/work/"]')].find((x) => x.getAttribute('href') === href);
+          return a && a.querySelector('img');
+        };
+        addEventListener('click', (e) => {
+          const a = e.target.closest && e.target.closest('a[href^="/work/"]');
+          if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          const img = a.querySelector('img');
+          if (!img) { sessionStorage.removeItem(KEY); return; }
+          document.querySelectorAll('img').forEach((i) => { i.style.viewTransitionName = ''; });
+          img.style.viewTransitionName = NAME;
+          sessionStorage.setItem(KEY, a.getAttribute('href'));
+        });
+        addEventListener('pageswap', (e) => {
+          if (e.viewTransition) { e.viewTransition.ready.catch(() => {}); e.viewTransition.updateCallbackDone?.catch(() => {}); e.viewTransition.finished.catch(() => {}); if (still.matches) { e.viewTransition.skipTransition(); return; } }
+          const pb = document.querySelector('.hero__pause');
+          if (pb && e.viewTransition) pb.style.visibility = 'hidden';
+          const href = sessionStorage.getItem(KEY);
+          if (!onGenre || !href || !href.startsWith(location.pathname)) return;
+          const img = target();
+          if (img && inView(img)) img.style.viewTransitionName = NAME;
+        });
+        addEventListener('pageshow', () => { const pb = document.querySelector('.hero__pause'); if (pb) pb.style.visibility = ''; });
+        addEventListener('pagereveal', (e) => {
+          if (!e.viewTransition) return;
+          e.viewTransition.ready.catch(() => {}); e.viewTransition.updateCallbackDone?.catch(() => {});
+          e.viewTransition.finished.catch(() => {});
+          if (still.matches) { e.viewTransition.skipTransition(); return; }
+          d.classList.add('vt');
+          if (!onGenre) { d.classList.add('vt-back'); e.viewTransition.finished.then(() => d.classList.remove('vt-back'), () => d.classList.remove('vt-back')); }
+          const img = target();
+          if (!img || (!onGenre && !inView(img))) return;
+          img.style.viewTransitionName = NAME;
+          const r = img.closest('.reveal');
+          if (r) r.classList.add('is-in', 'now');
+          const off = () => { img.style.viewTransitionName = ''; }; e.viewTransition.finished.then(off, off);
+        });
+
+        // Touch feel. iOS only applies press styles when a touch listener exists, and drops
+        // them so fast that a tap shows nothing; so the press is a class that stays at least
+        // 110 ms. It waits 50 ms on touch, so a finger that starts a scroll never presses.
+        // Android also gives a short tick on release (iOS Safari has no web vibration).
+        let el = null, at = 0, wait = 0;
+        const clear = (n) => { n.classList.remove('is-pressed'); n.classList.add('is-released'); setTimeout(() => n.classList.remove('is-released'), 600); };
+        const press = (n) => { n.classList.remove('is-released'); n.classList.add('is-pressed'); at = performance.now(); };
+        addEventListener('touchstart', () => {}, { passive: true });
+        const fetched = new Set();
+        addEventListener('pointerdown', (e) => {
+          const a = e.target.closest && e.target.closest('a[href^="/work/"]');
+          const u = a && a.getAttribute('href').split('#')[0];
+          if (!u || fetched.has(u) || HTMLScriptElement.supports?.('speculationrules')) return;
+          fetched.add(u);
+          const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l);
+        }, { passive: true });
+        addEventListener('pointerdown', (e) => {
+          if (e.button) return;
+          const n = e.target.closest && e.target.closest('a, button');
+          if (!n) return;
+          el = n;
+          if (e.pointerType === 'touch') wait = setTimeout(() => el === n && press(n), 50); else press(n);
+        }, { passive: true });
+        const up = (e) => {
+          clearTimeout(wait);
+          const n = el; el = null;
+          if (!n) return;
+          if (e.type !== 'pointerup') { if (n.classList.contains('is-pressed')) clear(n); return; }
+          if (!n.classList.contains('is-pressed')) press(n);
+          if (e.pointerType === 'touch' && navigator.vibrate) navigator.vibrate(15);
+          setTimeout(() => clear(n), Math.max(0, 110 - (performance.now() - at)));
+        };
+        addEventListener('pointerup', up, { passive: true });
+        addEventListener('pointercancel', up, { passive: true });
+        addEventListener('pageshow', () => document.querySelectorAll('.is-pressed').forEach(clear));
+      })();
+    </script>
+    {/* Chrome opens a genre page in the background as soon as a finger or pointer rests on
+        its link, so the photo can grow without waiting for the page. Other browsers ignore it. */}
+    <script type="speculationrules" is:inline set:html={JSON.stringify({ prerender: [{ where: { href_matches: '/work/*' }, eagerness: 'moderate' }] })} />
+    {path.startsWith('/work/') && <link rel="expect" href="#photo-1" blocking="render" />}
   </head>
   <body class={theme === 'light' ? 'theme-light' : ''}>
     <slot />
     <Analytics />
+    <script is:inline>
+      // Photos glide in once they are well in view and decoded, so none is painted half-loaded.
+      // Inline, so the photos never stay hidden because a separate file failed to load.
+      (() => {
+      const items = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        items.forEach((el) => el.classList.add('is-in'));
+      } else {
+        const io = new IntersectionObserver((entries) => {
+          for (const en of entries) {
+            if (!en.isIntersecting) continue;
+            io.unobserve(en.target);
+            const img = en.target.querySelector('img');
+            const show = () => en.target.classList.add('is-in');
+            if (img && !img.complete) Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]).then(show);
+            else show();
+          }
+        }, { threshold: 0.15 });
+        items.forEach((el) => io.observe(el));
+      }
+      })();
+    </script>
   </body>
 </html>

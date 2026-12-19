@@ -1,0 +1,88 @@
+---
+import { Image } from 'astro:assets';
+import { GENRES, workImage } from '../lib/work.ts';
+
+// One row per genre: name, one line, five photos. Desktop: the five fill the row edge to edge, each in
+// its own shape, uncropped; the row's height follows from its width and the shapes of its photos.
+// Phone: a sideways strip you swipe. Every photo opens its genre page.
+const genres = GENRES.map((g) => {
+  const shots = g.photos.map((p, i) => {
+    const src = workImage(g.slug, p.file);
+    return { ...p, src, ratio: src.width / src.height, n: i + 1 };
+  });
+  const total = shots.reduce((sum, s) => sum + s.ratio, 0);
+  return { ...g, shots: shots.map((s) => ({ ...s, share: s.ratio / total })) };
+});
+---
+<section class="work" id="work" aria-labelledby="work-title">
+  <div class="container work__intro">
+    <h2 id="work-title" class="display work__title">Work</h2>
+  </div>
+
+  {genres.map((g) => (
+    <article class="work__genre" id={`work-${g.slug}`} aria-labelledby={`work-${g.slug}-name`}>
+      <div class="container work__head">
+        <h3 id={`work-${g.slug}-name`} class="work__name condensed">
+          <a href={`/work/${g.slug}/`}>{g.title}<span class="work__arrow" aria-hidden="true">→</span><span class="visually-hidden"> photos</span></a>
+        </h3>
+        <p class="work__line">{g.line}</p>
+      </div>
+      <ul class="work__row container">
+        {g.shots.map((s, i) => (
+          <li class="reveal" style={`--r: ${s.ratio.toFixed(4)}; --i: ${i}`}>
+            <a href={`/work/${g.slug}/#photo-${s.n}`}>
+              <Image
+                src={s.src}
+                alt={s.alt}
+                width={1440}
+                widths={[480, 720, 960, 1440]}
+                sizes={`(max-width: 720px) calc(min(78vw, 420px) * ${s.ratio.toFixed(3)}), calc(min(100vw, 2400px) * ${s.share.toFixed(3)})`}
+                format="webp"
+                quality={70}
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </article>
+  ))}
+</section>
+
+<style>
+  .work { background: var(--night); color: var(--bone); padding-block: clamp(4rem, 10vh, 7rem) clamp(3rem, 8vh, 5rem); }
+  .work__intro { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; margin-bottom: clamp(2rem, 5vh, 3.5rem); }
+  .work__title { font-size: var(--fs-h2); }
+  .work__genre + .work__genre { margin-top: clamp(3rem, 8vh, 5rem); }
+  .work__head { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0.25rem 1.5rem; margin-bottom: 1rem; }
+  .work__name { font-size: var(--fs-h3); }
+  .work__name a { display: inline-flex; align-items: center; min-height: 44px; }
+  .work__name a:hover { color: var(--red); }
+  .work__line { color: var(--smoke); font-size: var(--fs-lead); line-height: 1.35; max-width: 46ch; }
+  .work__arrow { display: inline-block; margin-left: 0.2em; color: var(--red); transition: transform 0.4s var(--ease); }
+  .work__name a:hover .work__arrow, .work__name a:focus-visible .work__arrow { transform: translateX(0.25em); }
+
+  /* The row grows with the screen: work, the core of the site, at the scale of the photo panels around it.
+     Each photo's width is its shape's share of the row and its height follows from its shape, so all
+     five end at one height and none is cropped. */
+  .work__row { list-style: none; display: flex; align-items: flex-start; gap: 0.5rem; }
+  .work__row li { flex: var(--r) 1 0%; min-width: 0; aspect-ratio: var(--r); }
+  .work__row a { --press: 0.985; display: block; height: 100%; overflow: hidden; background: #221c17; }
+  .work__row img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease), opacity 0.3s var(--ease); }
+  .work__row a:hover img { transform: scale(1.03); }
+
+  @media (max-width: 720px) {
+    .work__head { grid-template-columns: 1fr; }
+    .work__row {
+      height: auto; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
+      scrollbar-width: none; overscroll-behavior-x: contain;
+    }
+    .work__row::-webkit-scrollbar { display: none; }
+    .work__row li { flex: 0 0 auto; height: min(78vw, 420px); aspect-ratio: auto; scroll-snap-align: start; }
+    .work__row a { height: 100%; }
+    .work__row img { height: 100%; width: auto; object-fit: initial; }
+    /* The strip is swiped sideways, so photos slide in sideways too. */
+    :global(.js) .work__row .reveal:not(.is-in) { transform: translateX(1.5rem); }
+  }
+</style>
