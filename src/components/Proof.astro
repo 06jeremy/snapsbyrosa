@@ -7,11 +7,15 @@ import face from '../assets/img/akeela-face.jpg';
 // Poster is a plain /public path: it feeds the <video poster> attribute directly.
 const video = {
   src: '/video/testimonial-akeela-720.mp4',
+  // Timed with whisper (large-v3-turbo) on the 58-second cut, checked against the full transcript.
+  captions: '/video/testimonial-akeela-en.vtt',
   poster: '/img/testimonial-akeela-poster.jpg',
   name: 'Akeela Martin',
   role: 'Public Relations Manager, Caribbean Shipping Association',
   quote: 'Jeremy superseded my expectation from the very first clip.',
 };
+// Real clients, confirmed by Jeremy on 18 December 2026 (foundation, Besluitlog). CSA is already in the caption above.
+const clients = ['CINEX', 'MEO', 'Government of Curaçao', 'Favela Street', 'Youmeet'];
 ---
 <section class="proof panel" id="proof" aria-labelledby="proof-title">
   <div class="container proof__in">
@@ -20,10 +24,13 @@ const video = {
         <Image class="proof__face" src={face} alt={`${video.name} in the client video`} widths={[96, 192]} sizes="(min-width: 900px) 6rem, 3.2rem" format="webp" quality={70} loading="eager" />
         <h2 id="proof-title" class="display proof__title">What clients say</h2>
       </div>
-      <figure class="proof__foot">
-        <blockquote class="proof__quote"><p>“{video.quote}”</p></blockquote>
-        <figcaption class="proof__who"><strong>{video.name}</strong>, {video.role}</figcaption>
-      </figure>
+      <div class="proof__foot">
+        <figure>
+          <blockquote class="proof__quote"><p>“{video.quote}”</p></blockquote>
+          <figcaption class="proof__who"><strong>{video.name}</strong>, {video.role}</figcaption>
+        </figure>
+        <p class="proof__clients">Also worked with {clients.join(', ').replace(/, ([^,]+)$/, ' and $1')}.</p>
+      </div>
     </div>
     <div class="proof__media" data-state="idle">
       <video
@@ -32,7 +39,7 @@ const video = {
         poster={video.poster}
         data-src={video.src}
         aria-label={`${video.name}, ${video.role}, on working with Jeremy`}
-      ></video>
+      ><track kind="captions" src={video.captions} srclang="en" label="English" default /></video>
       <button class="proof__sound" type="button" aria-pressed="false">
         <span class="proof__pill">
           <svg class="proof__icon proof__icon--off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l4 6M21 9l-4 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -40,6 +47,7 @@ const video = {
           <span class="proof__label">Tap for sound</span>
         </span>
       </button>
+      <p class="proof__cc" aria-hidden="true"><span></span></p>
       <button class="proof__pause" type="button" aria-label="Pause video">
         <svg class="proof__icon proof__icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
         <svg class="proof__icon proof__icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
@@ -69,6 +77,17 @@ const video = {
     function go() { load(); var p = v.play(); if (p) p.catch(function () { auto = false; box.dataset.auto = 'off'; state(); }); }
 
     ['play', 'pause', 'volumechange'].forEach(function (t) { v.addEventListener(t, state); });
+
+    // Captions in the page's own type, above the sound button: most people watch muted (opened from
+    // WhatsApp or Instagram, often in public), so the words have to be readable without sound.
+    var track = v.textTracks && v.textTracks[0], cc = box.querySelector('.proof__cc span');
+    if (track && cc) {
+      track.mode = 'hidden';
+      track.addEventListener('cuechange', function () {
+        var cue = track.activeCues && track.activeCues[0];
+        cc.textContent = cue ? cue.text : '';
+      });
+    }
 
     sound.addEventListener('click', function () {
       if (v.muted) {
@@ -109,6 +128,7 @@ const video = {
   .proof__quote { font-size: var(--fs-h3); font-weight: 700; line-height: 1.15; max-width: 22ch; text-wrap: balance; }
   .proof__who { margin-top: 1rem; font-size: var(--fs-body); color: var(--smoke); }
   .proof__who strong { color: var(--bone); font-weight: 600; }
+  .proof__clients { margin-top: 1.25rem; max-width: 46ch; font-size: var(--fs-small); line-height: 1.45; color: var(--smoke); text-wrap: pretty; }
   /* A face in the strip that peeks into the first screen: people look at people before headings. */
   .proof__head { display: flex; align-items: center; gap: clamp(0.875rem, 2.5vw, 1.5rem); }
   .proof__face { flex: none; width: clamp(3.2rem, 7vw, 6rem); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
@@ -123,6 +143,16 @@ const video = {
 
   .proof__media { position: relative; height: min(80svh, 54rem, 80vw); width: auto; aspect-ratio: 9 / 16; background: var(--night); border-radius: 2px; overflow: hidden; }
   .proof__video { width: 100%; height: 100%; object-fit: cover; }
+  .proof__cc {
+    position: absolute; left: 0.875rem; right: 0.875rem; bottom: calc(0.875rem + 44px + 0.75rem);
+    text-align: center; pointer-events: none;
+    font-size: var(--fs-small); font-weight: 600; line-height: 1.55; color: #fff;
+  }
+  .proof__cc span {
+    white-space: pre-line; padding: 0.1em 0.45em; border-radius: 2px;
+    background: rgba(23, 19, 15, 0.72); -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .proof__cc span:empty { display: none; }
 
   .proof__sound { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0.875rem; --press: 1; }
   .proof__pill {

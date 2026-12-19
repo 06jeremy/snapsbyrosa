@@ -30,7 +30,11 @@ const rows = [shots.slice(1, 3), shots.slice(3)].map((row) => {
   const total = row.reduce((sum, s) => sum + s.ratio, 0);
   return Object.assign(row.map((s) => ({ ...s, share: s.ratio / total })), { total });
 });
-const ask = pkg && !alt ? `From €${pkg.price}. ${g.ask}` : g.ask;
+// The price line names its package, so on a phone it never points at a card the visitor has not seen.
+const ask = pkg && !alt ? `${pkg.title}, from €${pkg.price}. ${g.ask}` : g.ask;
+// Genres without a quote of their own get Akeela Martin's line on standards (foundation, Besluit 10):
+// it holds for every genre and keeps the visitor in the booking block instead of sending them away.
+const quote = g.quote ?? { text: 'If you have a standard, I promise you Jeremy’s standard is probably higher.', name: 'Akeela Martin', role: 'Public Relations Manager, Caribbean Shipping Association' };
 const site = 'https://snapsbyrosa.com';
 const url = `${site}/work/${g.slug}/`;
 // Search data for this page only: the gallery with its photos, and where it sits on the site.
@@ -139,7 +143,7 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
 
     {g.cases && <Cases first={g.cases} />}
 
-    <section class="book" id="book" aria-labelledby="book-title">
+    <section class:list={['book', pkg && 'book--pkg']} id="book" aria-labelledby="book-title">
       <div class="container book__in">
         <div class="book__main">
           <h2 id="book-title" class="display book__title">{g.book}</h2>
@@ -153,15 +157,12 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
             <a href={whatsapp(g.msg)} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
           )}
           <p class="book__cap">I take {TERMS.shootsPerWeek} shoots a week.</p>
-          {g.quote ? (
-            <figure class="book__quote">
-              <blockquote><p>“{g.quote.text}”</p></blockquote>
-              <figcaption><strong>{g.quote.name}</strong>, {g.quote.role}</figcaption>
-            </figure>
-          ) : (
-            <p class="book__proof"><a href="/#proof">Hear what Akeela Martin says</a></p>
-          )}
+          <figure class="book__quote">
+            <blockquote><p>“{quote.text}”</p></blockquote>
+            <figcaption><strong>{quote.name}</strong>, {quote.role}</figcaption>
+          </figure>
           <p class="book__alt">Or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+          <p class="book__facts">No VAT charged. Use on your own website and socials included. <a href="/legal/">Full terms</a></p>
         </div>
 
         {pkg && alt ? (
@@ -251,8 +252,8 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
   .book__ask { font-size: var(--fs-lead); max-width: 46ch; }
   .book__cap { font-size: var(--fs-small); }
   .book__alt { font-size: var(--fs-small); color: var(--smoke); }
-  .book__alt a { color: var(--bone); border-bottom: 1px solid currentColor; display: inline-block; padding-block: 0.7rem; }
-  .book__alt a:hover { color: var(--red); }
+  .book__alt a, .book__facts a { color: var(--bone); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; display: inline-block; padding-block: 0.7rem; }
+  .book__alt a:hover, .book__facts a:hover { color: var(--red); }
 
   .book__card { border: 1px solid rgba(236, 231, 223, 0.18); padding: clamp(1.5rem, 3vw, 2.25rem); display: flex; flex-direction: column; gap: 0.75rem; }
   .book__name { font-size: var(--fs-h3); }
@@ -272,14 +273,15 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
   .book__quote blockquote { font-size: var(--fs-body); line-height: 1.5; }
   .book__quote figcaption { margin-top: 0.6rem; font-size: var(--fs-small); color: var(--smoke); }
   .book__quote figcaption strong { color: var(--bone); font-weight: 600; }
-  .book__other, .book__proof a {
+  .book__other {
     font-size: var(--fs-small); font-weight: 600; margin-top: 0.25rem;
     display: inline-flex; align-items: center; min-height: 44px;
     border-bottom: 1px solid currentColor; transition: color 0.3s var(--ease);
   }
-  .book__other:hover, .book__proof a:hover { color: var(--red); }
-  .book__proof { margin-top: 0.25rem; }
-  .book__proof a { margin-top: 0; color: var(--smoke); font-weight: 500; }
+  .book__other:hover { color: var(--red); }
+  .book__facts { font-size: var(--fs-small); color: var(--smoke); max-width: 46ch; }
+  /* Tap area stays 44 px, but the negative margin keeps the padding out of the line height. */
+  .book__facts a { margin-block: -0.7rem; }
 
   .g-more { padding-block: clamp(2rem, 6vh, 4rem) clamp(4rem, 10vh, 6rem); }
   .g-more__title { font-size: var(--fs-small); font-weight: 600; color: var(--smoke); margin-bottom: 0.5rem; }
@@ -293,6 +295,14 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
     .g-row--cover { display: none; }
     .book__in { grid-template-columns: 1fr; }
     .book__note { padding-top: 0; }
+    /* With a package, the card that explains it comes straight after the price line, before the
+       button that books it; the ways to book and the facts follow. */
+    .book--pkg .book__in { display: flex; flex-direction: column; align-items: flex-start; }
+    .book--pkg .book__main { display: contents; }
+    .book--pkg .book__main > * { order: 4; }
+    .book--pkg .book__main > .book__title { order: 1; }
+    .book--pkg .book__main > .book__ask { order: 2; }
+    .book--pkg .book__card, .book--pkg .book__cards { order: 3; align-self: stretch; margin-top: 1.5rem; }
   }
   @media (max-width: 1100px) and (min-width: 721px) {
     .book__in:has(.book__cards) { grid-template-columns: 1fr; }

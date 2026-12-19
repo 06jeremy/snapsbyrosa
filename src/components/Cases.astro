@@ -210,4 +210,17 @@ const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 
     .case__clips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .clip { height: auto; width: 100%; }
   }
+  /* Phone: three equal clips would each be a thumbnail. The playing clip (or the first, before any
+     plays) takes most of the row at full height; the other two stay as narrow slices of their poster. */
+  @media (max-width: 720px) {
+    .case__clips { display: flex; }
+    .case__clips li { flex: 1 1 0; min-width: 0; transition: flex-grow 0.5s var(--ease-out); }
+    .case__clips li:has(.clip.is-on), .case__clips:not(:has(.clip.is-on)) li:first-child { flex-grow: 3.4; }
+    .clip { height: min(60svh, 25rem); width: 100%; aspect-ratio: auto; }
+    .clip__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
+  /* Without autoplay nothing is playing, so the posters must not look switched off. */
+  @media (prefers-reduced-motion: reduce) {
+    .clip video { opacity: 1; filter: none; }
+  }
 </style>

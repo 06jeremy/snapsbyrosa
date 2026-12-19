@@ -4,7 +4,7 @@ export const WHATSAPP_NUMBER = '31641592658';
 export const EMAIL = 'info@snapsbyrosa.com';
 export const INSTAGRAM = 'https://instagram.com/snapsbyrosa';
 
-export const whatsapp = (text = 'Hi Jeremy, I’d like to book a session.') =>
+export const whatsapp = (text = 'Hi Jeremy, I’d like to book a session.\nDate: \nPlace: ') =>
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 
 // Booking terms shared by every session.
@@ -51,7 +51,7 @@ export const PACKAGES = {
     ],
     price: b.price,
     note: `Book at least ${TERMS.birthdayLeadWeeks} weeks before your birthday. Dinner or party? Message me for a quote.`,
-    msg: 'Hi Jeremy, I’d like to book a birthday portrait session.',
+    msg: 'Hi Jeremy, I’d like to book The Birthday Hour.\nDate: \nPlace: ',
   },
   content: {
     title: 'Content',
@@ -63,7 +63,7 @@ export const PACKAGES = {
     price: c.price,
     // Home page only; the brands page shows the monthly plan as its own card.
     note: `Or €${r.price} a month for one shoot every month, minimum ${r.minMonths} months.`,
-    msg: 'Hi Jeremy, I’d like to book a content session.',
+    msg: 'Hi Jeremy, I’d like to book a content shoot.\nBrand: \nDate: ',
   },
   retainer: {
     title: 'Monthly content',
@@ -75,6 +75,6 @@ export const PACKAGES = {
     ],
     price: r.price,
     note: '',
-    msg: 'Hi Jeremy, I’d like to talk about monthly content shoots.',
+    msg: 'Hi Jeremy, I’d like to talk about monthly content shoots.\nBrand: ',
   },
 };

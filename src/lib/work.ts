@@ -38,7 +38,7 @@ export const GENRES: Genre[] = [
     title: 'Weddings',
     line: 'The ceremony, your portraits and the party.',
     ask: 'Send me the date and the venue, and I’ll send you a quote.',
-    msg: 'Hi Jeremy, I’d like to book you for our wedding.',
+    msg: 'Hi Jeremy, I’d like to book you for our wedding.\nDate: \nVenue: ',
     fixedTimes: false,
     photos: [
       { file: '01.jpg', alt: 'Bride and groom walk out between applauding guests' },
@@ -55,7 +55,7 @@ export const GENRES: Genre[] = [
     title: 'Sport',
     line: 'Athletes in training, on the track and in the gym.',
     ask: 'Send me your sport, the place and the date, and I’ll send you a quote.',
-    msg: 'Hi Jeremy, I’d like to book a sport shoot.',
+    msg: 'Hi Jeremy, I’d like to book a sport shoot.\nSport: \nPlace: \nDate: ',
     photos: [
       { file: '01.jpg', alt: 'Sprinter drives out of a start on an indoor track' },
       { file: '02.jpg', alt: 'Athlete in a tracksuit stands on a blue outdoor track' },
@@ -71,7 +71,7 @@ export const GENRES: Genre[] = [
     title: 'Portraits',
     line: 'Birthday shoots, profile photos and personal portraits.',
     ask: 'For any other portrait, send me what you have in mind.',
-    msg: 'Hi Jeremy, I’d like to book a portrait session.',
+    msg: 'Hi Jeremy, I’d like to book a portrait session.\nWhat I have in mind: \nDate: ',
     offer: 'birthday',
     photos: [
       { file: '01.jpg', alt: 'Woman in a black top sits against a white studio backdrop' },
@@ -88,7 +88,7 @@ export const GENRES: Genre[] = [
     title: 'Events',
     line: 'Meetups, launches and celebrations.',
     ask: 'Send me the date, the place and how long it runs, and I’ll send you a quote.',
-    msg: 'Hi Jeremy, I’d like to book you for an event.',
+    msg: 'Hi Jeremy, I’d like to book you for an event.\nDate: \nPlace: \nHow long it runs: ',
     fixedTimes: false,
     cases: 'csa',
     quote: {
@@ -110,8 +110,8 @@ export const GENRES: Genre[] = [
     book: 'Book a brand shoot.',
     title: 'Brands',
     line: 'Fashion, beauty and lifestyle, styled and shot for your brand.',
-    ask: 'For a campaign or a launch, send me what you need.',
-    msg: 'Hi Jeremy, I’d like to book a content session for my brand.',
+    ask: 'One content shoot, or one every month. For a campaign or a launch, send me the brief.',
+    msg: 'Hi Jeremy, I’d like to book a content session for my brand.\nBrand: \nWhat I need: ',
     offer: 'content',
     also: 'retainer',
     cases: 'favela',

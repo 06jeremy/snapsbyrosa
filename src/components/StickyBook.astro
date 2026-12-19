@@ -11,7 +11,7 @@ const { msg } = Astro.props as { msg?: string };
   // client video is on screen, so no second control sits on top of the film.
   (function () {
     var bar = document.querySelector('.sticky');
-    var spots = document.querySelectorAll('.nav__cta, .hero .btn, .offer .btn, #contact .btn, #book .btn, #book .book__other, .footer, .proof__media');
+    var spots = document.querySelectorAll('.nav__cta, .hero .btn, .offer .btn, #contact .btn, #book .btn, #book .book__other, .footer, .proof__media, .case__clips');
     if (!bar || !('IntersectionObserver' in window)) return;
     var seen = new Set();
     var io = new IntersectionObserver(function (entries) {
