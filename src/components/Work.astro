@@ -16,7 +16,7 @@ const genres = GENRES.map((g) => {
 ---
 <section class="work" id="work" aria-labelledby="work-title">
   <div class="container work__intro">
-    <h2 id="work-title" class="display work__title">Work</h2>
+    <h2 id="work-title" class="display lines work__title">Work</h2>
   </div>
 
   {genres.map((g) => (
@@ -28,8 +28,8 @@ const genres = GENRES.map((g) => {
         <p class="work__line">{g.line}</p>
       </div>
       <ul class="work__row container">
-        {g.shots.map((s, i) => (
-          <li class="reveal" style={`--r: ${s.ratio.toFixed(4)}; --i: ${i}`}>
+        {g.shots.map((s) => (
+          <li class="curtain" style={`--r: ${s.ratio.toFixed(4)}`}>
             <a href={`/work/${g.slug}/#photo-${s.n}`}>
               <Image
                 src={s.src}
@@ -82,7 +82,5 @@ const genres = GENRES.map((g) => {
     .work__row li { flex: 0 0 auto; height: min(78vw, 420px); aspect-ratio: auto; scroll-snap-align: start; }
     .work__row a { height: 100%; }
     .work__row img { height: 100%; width: auto; object-fit: initial; }
-    /* The strip is swiped sideways, so photos slide in sideways too. */
-    :global(.js) .work__row .reveal:not(.is-in) { transform: translateX(1.5rem); }
   }
 </style>

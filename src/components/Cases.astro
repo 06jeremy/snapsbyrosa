@@ -55,10 +55,10 @@ const { first = 'csa' } = Astro.props as { first?: Case['id'] };
 const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 1 : 0));
 ---
 <section class="container cases" aria-labelledby="cases-title">
-  <h2 id="cases-title" class="display cases__title">Client work</h2>
+  <h2 id="cases-title" class="display lines cases__title">Client work</h2>
   {cases.map((c) => (
-    <article class="case reveal" aria-labelledby={`case-${c.id}`}>
-      <div class="case__text">
+    <article class="case" aria-labelledby={`case-${c.id}`}>
+      <div class="case__text reveal">
         <p class="case__client">{c.client}</p>
         <h3 id={`case-${c.id}`} class="condensed case__name">{c.title}</h3>
         <p class="case__when">{c.when}</p>
@@ -74,7 +74,7 @@ const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 
       <ul class="case__clips">
         {c.clips.map((k, n) => (
           <li>
-            <button class:list={['clip', { 'is-on': n === 0 }]} type="button" aria-pressed="false" aria-label={`${k.label}: play`}>
+            <button class:list={['clip', 'curtain', 'curtain--self', { 'is-on': n === 0 }]} type="button" aria-pressed="false" aria-label={`${k.label}: play`}>
               <video muted playsinline preload="none" poster={`${k.src}.jpg`} data-src={`${k.src}.mp4`} aria-hidden="true"></video>
               <span class="clip__icon" aria-hidden="true"></span>
               <span class="clip__bar" aria-hidden="true"></span>

@@ -15,7 +15,7 @@ const wf = OFFERS.weddingFull;
 <section class="offer" id="offer" aria-label="Packages">
   {offers.map((o) => (
     <article class="panel offer__panel">
-      <div class="panel__bg">
+      <div class="panel__bg curtain">
         <Image
           src={getLocalImage(o.img)}
           alt=""
@@ -29,7 +29,7 @@ const wf = OFFERS.weddingFull;
         />
       </div>
       <div class="container offer__body">
-        <h2 class="display offer__title">{o.title}</h2>
+        <h2 class="display lines offer__title">{o.title}</h2>
         <ul class="offer__lines">
           {o.lines.map((l) => <li>{l}</li>)}
         </ul>

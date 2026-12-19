@@ -94,6 +94,8 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': [business, ...pageL
         const still = matchMedia('(prefers-reduced-motion: reduce)');
         const onGenre = /^\/work\/[^/]+\/$/.test(location.pathname);
         const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+        // A photo that carries a view transition shows at once, its reveal finished (no clip, no zoom).
+        const settle = (img) => { const r = img.closest('.reveal, .curtain'); if (r) r.classList.add('is-in', 'now', 'is-done'); };
         const target = () => {
           if (onGenre) { const f = (location.hash && document.querySelector(location.hash)) || document.getElementById('photo-1'); return f && f.querySelector('img'); }
           const href = sessionStorage.getItem(KEY);
@@ -107,6 +109,7 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': [business, ...pageL
           if (!img) { sessionStorage.removeItem(KEY); return; }
           document.querySelectorAll('img').forEach((i) => { i.style.viewTransitionName = ''; });
           img.style.viewTransitionName = NAME;
+          settle(img);
           sessionStorage.setItem(KEY, a.getAttribute('href'));
         });
         addEventListener('pageswap', (e) => {
@@ -116,7 +119,7 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': [business, ...pageL
           const href = sessionStorage.getItem(KEY);
           if (!onGenre || !href || !href.startsWith(location.pathname)) return;
           const img = target();
-          if (img && inView(img)) img.style.viewTransitionName = NAME;
+          if (img && inView(img)) { img.style.viewTransitionName = NAME; settle(img); }
         });
         addEventListener('pageshow', () => { const pb = document.querySelector('.hero__pause'); if (pb) pb.style.visibility = ''; });
         addEventListener('pagereveal', (e) => {
@@ -129,8 +132,7 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': [business, ...pageL
           const img = target();
           if (!img || (!onGenre && !inView(img))) return;
           img.style.viewTransitionName = NAME;
-          const r = img.closest('.reveal');
-          if (r) r.classList.add('is-in', 'now');
+          settle(img);
           const off = () => { img.style.viewTransitionName = ''; }; e.viewTransition.finished.then(off, off);
         });
 
@@ -180,25 +182,69 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': [business, ...pageL
     <slot />
     <Analytics />
     <script is:inline>
-      // Photos glide in once they are well in view and decoded, so none is painted half-loaded.
-      // Inline, so the photos never stay hidden because a separate file failed to load.
+      // Reveals (styles in global.css, Motion). Headings (.lines) rise line by line and running
+      // text (.reveal) fades once well in view. Photos (.curtain) fade in as soon as they are
+      // decoded, wherever they are, so scrolling never waits on them. Inline, so nothing stays
+      // hidden because a separate file failed to load; reduced motion or no observer: all shown.
       (() => {
-      const items = document.querySelectorAll('.reveal');
-      if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        items.forEach((el) => el.classList.add('is-in'));
-      } else {
-        const io = new IntersectionObserver((entries) => {
-          for (const en of entries) {
-            if (!en.isIntersecting) continue;
-            io.unobserve(en.target);
-            const img = en.target.querySelector('img');
-            const show = () => en.target.classList.add('is-in');
-            if (img && !img.complete) Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]).then(show);
-            else show();
-          }
-        }, { threshold: 0.15 });
-        items.forEach((el) => io.observe(el));
+      const pics = [...document.querySelectorAll('.curtain')];
+      const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      pics.forEach((el) => {
+        const img = el.querySelector('img');
+        if (quiet || !img || img.complete) { el.classList.add('is-in', 'is-done'); return; }
+        const on = () => { el.classList.add('is-in'); setTimeout(() => el.classList.add('is-done'), 450); };
+        img.addEventListener('load', () => img.decode().catch(() => {}).then(on), { once: true });
+        img.addEventListener('error', on, { once: true });
+      });
+      const items = [...document.querySelectorAll('.reveal, .lines')];
+      if (!('IntersectionObserver' in window) || quiet) {
+        items.forEach((el) => el.classList.add('is-in', 'is-done'));
+        return;
       }
+      // Split a heading into its rendered lines. The heading keeps one accessible name (aria-label,
+      // the original text); the visual lines are hidden from screen readers. A heading with markup
+      // inside is left whole.
+      const heads = items.filter((el) => el.classList.contains('lines') && !el.firstElementChild);
+      heads.forEach((h) => { h.dataset.text = h.textContent.trim().replace(/\s+/g, ' '); });
+      const split = (h) => {
+        const words = h.dataset.text.split(' ');
+        h.textContent = '';
+        const spans = words.map((w, k) => { const s = document.createElement('span'); s.textContent = w; h.append(s); if (k < words.length - 1) h.append(' '); return s; });
+        const lines = []; let top = null;
+        for (const s of spans) { const t = s.offsetTop; if (top === null || Math.abs(t - top) > 2) { lines.push([]); top = t; } lines[lines.length - 1].push(s.textContent); }
+        const box = document.createElement('span');
+        box.className = 'ml'; box.setAttribute('aria-hidden', 'true');
+        lines.forEach((l, k) => {
+          const o = document.createElement('span'), i = document.createElement('span');
+          o.className = 'ml__line'; i.className = 'ml__in'; i.style.setProperty('--l', k); i.textContent = l.join(' ');
+          o.append(i); box.append(o);
+        });
+        h.textContent = ''; h.append(box);
+        h.setAttribute('aria-label', h.dataset.text);
+        h.classList.add('is-split');
+      };
+      const splitAll = () => heads.forEach(split);
+      const fonts = document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+      const split0 = fonts.then(splitAll);
+      // The lines follow the layout: split again when the width changes (rotation, window resize).
+      let w = innerWidth, t = 0;
+      addEventListener('resize', () => { if (innerWidth === w) return; w = innerWidth; clearTimeout(t); t = setTimeout(splitAll, 150); });
+
+      const ready = (el) => {
+        if (el.classList.contains('lines')) return split0;
+        return Promise.resolve();
+      };
+      const show = (el, k) => {
+        el.style.setProperty('--d', k);
+        el.classList.add('is-in');
+      };
+      const io = new IntersectionObserver((entries) => {
+        // What enters together is staggered top to bottom, then left to right.
+        const ins = entries.filter((en) => en.isIntersecting)
+          .sort((a, b) => (Math.round(a.boundingClientRect.top / 40) - Math.round(b.boundingClientRect.top / 40)) || (a.boundingClientRect.left - b.boundingClientRect.left));
+        ins.forEach((en, k) => { io.unobserve(en.target); ready(en.target).then(() => show(en.target, k)); });
+      }, { threshold: 0.15 });
+      items.forEach((el) => io.observe(el));
       })();
     </script>
   </body>

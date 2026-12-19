@@ -99,6 +99,12 @@ p, li, figcaption, blockquote { text-wrap: pretty; }
   letter-spacing: -0.012em;
   text-wrap: balance;
 }
+/* A heading split into lines (script at the end of Layout.astro): each line is its own mask. The
+   padding gives ascenders and descenders room inside the mask; the negative margin keeps the
+   heading's height as it was. */
+.ml, .ml__line, .ml__in { display: block; }
+.ml__line { overflow: hidden; padding: 0.12em 0.06em 0.16em; margin: -0.12em -0.06em -0.16em; }
+.ml__in { white-space: nowrap; }
 .condensed { font-weight: 800; font-stretch: 62%; letter-spacing: -0.01em; line-height: 1; text-transform: uppercase; }
 
 .btn {
@@ -134,9 +140,9 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 }
 
 /* Motion. The headline stands still (it is the largest element and must paint at once); the
-   lines under it arrive once (rise), sections and photos glide in when they are well in view
-   and decoded (reveal), photo panels drift slower than the page (scroll-driven, where the
-   browser supports it), and a tapped photo grows into the page it opens (view transition).
+   lines under it arrive once (rise), headings rise line by line and running text fades when
+   well in view, photos fade in once decoded and then stand still, and a tapped photo grows
+   into the page it opens (view transition).
    The old page stays put under the new one, so the screen never dips to black. Without
    JavaScript nothing is hidden; with reduced motion nothing moves. */
 /* The opt-in itself (@view-transition) is inline in the head of Layout.astro. */
@@ -160,18 +166,33 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   .rise { animation: rise 0.6s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
   .vt .rise { animation: none; }
 
+  /* Masked reveals, started by the script at the end of Layout.astro once an element is well in
+     view (and its photo decoded); --d staggers what enters together, top to bottom, left to right.
+     Headings (.lines): split into lines once the font is in; each line rises from behind its own
+     edge. The hold keeps an unsplit heading from flashing before the split, and lets go after
+     2.5 s if the script never runs. */
+  @keyframes ml-hold { from, to { visibility: hidden; } }
+  .js .lines:not(.is-split) { animation: ml-hold 2.5s step-end; }
+  .ml__in { transition: transform 0.9s var(--ease-out); transition-delay: calc(var(--d, 0) * 110ms + var(--l, 0) * 90ms); }
+  .js .lines:not(.is-in) .ml__in { transform: translateY(120%); }
+  /* On a genre page reached by a tapped photo, the title waits until the photo has landed. */
+  .vt .g-title .ml__in { transition-delay: calc(0.45s + var(--l, 0) * 90ms); }
+
+  /* Photos (.curtain): the photo is the work, so it shows as soon as it is decoded, with a short
+     fade over the dark placeholder; not tied to scroll, no wipe or zoom (Besluit 17). A photo
+     already in the cache shows at once. is-done drops the transition again, so it never
+     interferes with hover or a view transition later. */
+  html.js .curtain:not(.curtain--self):not(.is-in) :is(img, video), html.js .curtain--self:not(.is-in) { opacity: 0; }
+  html.js .curtain:not(.curtain--self):not(.is-done) :is(img, video), html.js .curtain--self:not(.is-done) { transition: opacity 0.4s ease; }
+
+  /* Running text keeps a light fade. */
   .js .reveal {
-    opacity: 0; transform: translateY(1.25rem);
-    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
-    transition-delay: calc(var(--i, 0) * 60ms);
+    opacity: 0; transform: translateY(0.5rem);
+    transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out);
+    transition-delay: calc(var(--d, 0) * 80ms);
   }
   .js .reveal.is-in { opacity: 1; transform: none; }
   .js .reveal.now { transition: none; }
-
-  @supports (animation-timeline: view()) {
-    @keyframes drift { to { transform: translateY(14%) scale(1.06); } }
-    .panel__bg { animation: drift linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

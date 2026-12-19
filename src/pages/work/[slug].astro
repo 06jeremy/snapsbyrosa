@@ -95,7 +95,7 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
       </figure>
       <div class="g-head__shade" aria-hidden="true"></div>
       <div class="container g-head__body">
-        <h1 class="display g-title">{g.title}</h1>
+        <h1 class="display lines g-title">{g.title}</h1>
         <p class="g-line rise">{g.line}</p>
       </div>
     </header>
@@ -103,8 +103,8 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
     <section class="container g-gallery" aria-label={`${g.title} photos`}>
       {rows.map((row) => (
         <div class="g-row" style={`--t: ${row.total.toFixed(4)}`}>
-          {row.map((s, j) => (
-            <figure id={`photo-${s.n}`} class={s.n <= 3 ? undefined : 'reveal'} style={`--r: ${s.ratio.toFixed(4)}; --i: ${j}`}>
+          {row.map((s) => (
+            <figure id={`photo-${s.n}`} class={s.n <= 3 ? undefined : 'curtain'} style={`--r: ${s.ratio.toFixed(4)}`}>
               <Picture
                 src={s.src}
                 alt={s.alt}
@@ -124,7 +124,7 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
       {/* Wide screens: the opening photo again, now whole, closing the series before the booking
           block. The header crops it to a band behind the title; its alt text is on that copy. */}
       <div class="g-row g-row--cover" style={`--t: ${cover.ratio.toFixed(4)}`}>
-        <figure class="reveal" style={`--r: ${cover.ratio.toFixed(4)}`}>
+        <figure class="curtain" style={`--r: ${cover.ratio.toFixed(4)}`}>
           <Picture
             src={cover.src}
             alt=""
@@ -146,7 +146,7 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
     <section class:list={['book', pkg && 'book--pkg']} id="book" aria-labelledby="book-title">
       <div class="container book__in">
         <div class="book__main">
-          <h2 id="book-title" class="display book__title">{g.book}</h2>
+          <h2 id="book-title" class="display lines book__title">{g.book}</h2>
           <p class="book__ask">{ask}</p>
           {pkg ? (
             <>

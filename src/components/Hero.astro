@@ -34,8 +34,8 @@ const covers = GENRES.map((g) => ({ ...g, src: workImage(g.slug, g.photos[0].fil
   </button>
 
   <div class="container hero__body">
-    <h1 class="hero__title display"><span class="hero__kicker">Photographer in The Hague</span> People who weren’t there will wish they were.</h1>
-    <p class="hero__sub rise">I tell your story in photos and short clips, ready to post on Instagram. A launch, a match, a birthday: shot and edited by me.</p>
+    <h1 class="hero__title display"><span class="hero__kicker">Photographer in The Hague</span> People who weren’t there<br> will wish they were.</h1>
+    <p class="hero__sub rise">Photos and short clips that tell your story the way it felt.</p>
     <a href={whatsapp()} class="btn rise" style="--i: 1" target="_blank" rel="noopener">Book on WhatsApp</a>
   </div>
 
@@ -96,14 +96,33 @@ const covers = GENRES.map((g) => ({ ...g, src: workImage(g.slug, g.photos[0].fil
   .hero__icon { width: 20px; height: 20px; grid-area: 1 / 1; }
   .hero__icon--play, .hero__pause.is-paused .hero__icon--pause { display: none; }
   .hero__pause.is-paused .hero__icon--play { display: block; }
-  .hero__body { display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem; margin-bottom: clamp(2rem, 6vh, 4rem); }
-  .hero__title { font-size: var(--fs-h1); max-width: 14ch; }
+  /* Text always stands on dark: a fade from the bottom and from the left (NN/g, text over images),
+     strong enough that kicker and subline keep 4.5:1 and the headline 3:1 even over a white video
+     frame. On a phone the text runs the full width, so the fade comes from the bottom only. */
+  .hero.panel::after {
+    background:
+      linear-gradient(0deg, rgba(23, 19, 15, 0.94) 0%, rgba(23, 19, 15, 0.8) 40%, rgba(23, 19, 15, 0.7) 62%, rgba(23, 19, 15, 0) 90%),
+      linear-gradient(90deg, rgba(23, 19, 15, 0.85) 0%, rgba(23, 19, 15, 0.7) 45%, rgba(23, 19, 15, 0) 85%);
+  }
+  @media (max-width: 720px) {
+    .hero.panel::after {
+      background:
+        linear-gradient(0deg, rgba(23, 19, 15, 0.95) 0%, rgba(23, 19, 15, 0.85) 55%, rgba(23, 19, 15, 0.75) 80%, rgba(23, 19, 15, 0.3) 100%),
+        linear-gradient(90deg, rgba(23, 19, 15, 0.5) 0%, rgba(23, 19, 15, 0.3) 100%);
+    }
+  }
+  /* Three type sizes (headline, lead, button); kicker bound to the headline, parts close together,
+     clearly more space before the tiles (NN/g proximity). A sentence headline sits on two lines,
+     as in the reference pool (73-96 px at 1440). */
+  .hero__body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; margin-bottom: clamp(2.5rem, 8vh, 5rem); }
+  .hero__title { font-size: max(2.6rem, calc(var(--fs-h1) * 0.64)); }
   /* The search phrase stays inside the H1; the promise carries the display size. */
   .hero__kicker {
-    display: block; margin-bottom: 0.55em; font-size: var(--fs-lead); font-stretch: 100%; font-weight: 600;
-    line-height: 1.2; letter-spacing: 0.01em; color: color-mix(in srgb, var(--bone) 86%, transparent);
+    display: block; margin-bottom: 0.9rem; font-size: var(--fs-lead); font-stretch: 100%; font-weight: 600;
+    line-height: 1.2; letter-spacing: 0.01em; color: color-mix(in srgb, var(--bone) 80%, transparent);
   }
-  .hero__sub { font-size: var(--fs-lead); }
+  .hero__sub { font-size: var(--fs-lead); max-width: 50ch; text-wrap: balance; color: color-mix(in srgb, var(--bone) 82%, transparent); }
+  .hero .btn { margin-top: 0.75rem; }
 
   /* What I shoot: five cover tiles in one row. */
   .genres { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
