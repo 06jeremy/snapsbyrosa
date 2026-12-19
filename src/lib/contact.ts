@@ -9,6 +9,7 @@ export const whatsapp = (text = 'Hi Jeremy, I’d like to book a session.\nDate:
 
 // Booking terms shared by every session.
 export const TERMS = {
+  replyHours: 24,       // first answer on WhatsApp; a promise Jeremy can always keep
   deliveryDays: 7,      // turnaround after the shoot
   depositPercent: 50,   // paid to hold the date
   sneakPeekHours: 24,   // first edited photos after the shoot
