@@ -1,35 +1,44 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
 import { whatsapp } from '../lib/contact.ts';
 import { GENRES, workImage } from '../lib/work.ts';
 
 // The five genres in the first screen, each with its cover photo (01.jpg), each opening its page.
 const covers = GENRES.map((g) => ({ ...g, src: workImage(g.slug, g.photos[0].file) }));
+
+// Background: six photos that take turns, each slowly moving in. A landscape cut (wide-N) for wide
+// screens and an upright cut (tall-N) for a phone held upright, so no face is cropped away.
+// pos is the focus point of each landscape cut.
+const POS = ['50% 40%', '50% 30%', '50% 40%', '50% 30%', '50% 40%', '50% 20%'];
+const slides = await Promise.all(
+  POS.map(async (pos, i) => {
+    const n = i + 1;
+    const wide = await getImage({ src: getLocalImage(`hero/wide-${n}.jpg`), width: 1920, widths: [768, 1280, 1920], format: 'webp', quality: 70 });
+    const tall = await getImage({ src: getLocalImage(`hero/tall-${n}.jpg`), width: 1440, widths: [720, 1080, 1440], format: 'webp', quality: 70 });
+    return { pos, wide, tall };
+  })
+);
+const TALL = '(orientation: portrait) and (max-width: 900px)';
 ---
 <section class="hero panel" id="top">
   <div class="hero__stage">
-  <div class="panel__bg">
-    <Image
-      src={getLocalImage('hero-banner-poster.jpg')}
-      alt=""
-      widths={[768, 1280, 1920]}
-      sizes="100vw"
-      format="webp"
-      quality={70}
-      loading="eager"
-      fetchpriority="high"
-      decoding="async"
-    />
-    <video
-      class="hero__video"
-      muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"
-      data-wide="/video/hero-1920.mp4"
-      data-narrow="/video/hero-1080.mp4"
-      data-tall="/video/hero-portrait.mp4"
-    ></video>
+  <div class="panel__bg hero__slides">
+    {slides.map((s, i) => i === 0 ? (
+      <picture class="hero__slide is-on">
+        <source media={TALL} srcset={s.tall.srcSet.attribute} sizes="max(100vw, 75vh)" type="image/webp" />
+        <img src={s.wide.src} srcset={s.wide.srcSet.attribute} sizes="100vw" width={s.wide.attributes.width} height={s.wide.attributes.height}
+          alt="" loading="eager" fetchpriority="high" decoding="async" style={`object-position: ${s.pos}`} />
+      </picture>
+    ) : (
+      <picture class="hero__slide">
+        <source media={TALL} data-srcset={s.tall.srcSet.attribute} sizes="max(100vw, 75vh)" type="image/webp" />
+        <img data-src={s.wide.src} data-srcset={s.wide.srcSet.attribute} sizes="100vw" width={s.wide.attributes.width} height={s.wide.attributes.height}
+          alt="" decoding="async" style={`object-position: ${s.pos}`} />
+      </picture>
+    ))}
   </div>
-  <button class="hero__pause" type="button" aria-label="Pause background video" hidden>
+  <button class="hero__pause" type="button" aria-label="Pause slideshow" hidden>
     <svg class="hero__icon hero__icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
     <svg class="hero__icon hero__icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
   </button>
@@ -67,18 +76,45 @@ const covers = GENRES.map((g) => ({ ...g, src: workImage(g.slug, g.photos[0].fil
 </section>
 
 <script is:inline>
+  /* Slideshow: the first photo loads with the page; the other five load once the page has loaded,
+     so they never compete with it. Every 6 s the next photo fades in over the current one, but only
+     once it is decoded, so no half-loaded frame ever shows. Reduced motion or data saver: the first
+     photo stands still and there is no button. */
   (function () {
-    var v = document.querySelector('.hero__video');
-    if (!v) return;
+    var box = document.querySelector('.hero__slides');
+    if (!box) return;
     var c = navigator.connection || {};
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || c.saveData) return;
+    var slides = [].slice.call(box.querySelectorAll('.hero__slide'));
     var b = document.querySelector('.hero__pause');
-    v.addEventListener('playing', function () { v.classList.add('is-on'); b.hidden = false; b.classList.remove('is-paused'); b.setAttribute('aria-label', 'Pause background video'); });
-    v.addEventListener('pause', function () { b.classList.add('is-paused'); b.setAttribute('aria-label', 'Play background video'); });
-    b.addEventListener('click', function () { if (v.paused) v.play().catch(function () {}); else v.pause(); });
-    /* A phone held upright gets a portrait cut with twice the vertical detail of the 1080 file. */
-    v.src = innerHeight > innerWidth && innerWidth <= 900 ? v.dataset.tall : innerWidth > 900 ? v.dataset.wide : v.dataset.narrow;
-    v.play().catch(function () {});
+    var at = 0, timer = 0, held = false, STEP = 6000;
+    function fill(p) {
+      [].forEach.call(p.querySelectorAll('[data-srcset]'), function (el) { el.srcset = el.dataset.srcset; el.removeAttribute('data-srcset'); });
+      var img = p.querySelector('img');
+      if (img.dataset.src) { img.src = img.dataset.src; img.removeAttribute('data-src'); }
+      return img;
+    }
+    function next() {
+      var to = (at + 1) % slides.length, img = fill(slides[to]);
+      (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(function () {
+        if (held) return;
+        slides.forEach(function (s) { s.classList.remove('is-prev'); });
+        slides[at].classList.replace('is-on', 'is-prev');
+        slides[to].classList.add('is-on');
+        at = to;
+        plan();
+      });
+    }
+    function plan() { clearTimeout(timer); if (!held && !document.hidden) timer = setTimeout(next, STEP); }
+    function hold(h) {
+      held = h; box.classList.toggle('is-paused', h); b.classList.toggle('is-paused', h);
+      b.setAttribute('aria-label', h ? 'Play slideshow' : 'Pause slideshow');
+      if (h) clearTimeout(timer); else plan();
+    }
+    b.addEventListener('click', function () { hold(!held); });
+    document.addEventListener('visibilitychange', plan);
+    function start() { slides.slice(1).forEach(fill); b.hidden = false; box.classList.add('is-live'); plan(); }
+    if (document.readyState === 'complete') start(); else addEventListener('load', start);
   })();
   /* Phone: the stage stays put while the hero scrolls past; --p (0 to 1) is how far, and drives the zoom-out,
      the darkening and the lines coming in (CSS below). Tied to the scroll position, so a fast flick and a slow
@@ -106,9 +142,17 @@ const covers = GENRES.map((g) => ({ ...g, src: workImage(g.slug, g.photos[0].fil
      visible in the first screen, so the page never looks finished at the fold. The hero itself
      stays full height: browsers treat a screen-filling photo as background for LCP. */
   .hero { padding-bottom: calc(clamp(2rem, 6vh, 4rem) + var(--peek)); }
-  .hero__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s var(--ease); }
-  .hero__video.is-on { opacity: 1; }
-  /* The looping background video runs longer than five seconds, so it gets a pause button (WCAG 2.2.2). */
+  /* The new photo fades in over the old one, which stays fully visible underneath until it is covered,
+     so the hero never dips to dark between photos. Each photo moves in slowly (scale 1 to 1.06) for the
+     6 s it shows plus the 1.2 s fade; linear, because an eased zoom visibly speeds up and slows down. */
+  .hero__slides { overflow: hidden; }
+  .hero__slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s var(--ease); }
+  .hero__slide.is-on { opacity: 1; z-index: 2; }
+  .hero__slide.is-prev { opacity: 1; z-index: 1; transition: none; }
+  @keyframes hero-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+  .hero__slides.is-live .hero__slide:is(.is-on, .is-prev) img { animation: hero-zoom 7.2s linear forwards; }
+  .hero__slides.is-live.is-paused .hero__slide img { animation-play-state: paused; }
+  /* The slideshow runs longer than five seconds, so it gets a pause button (WCAG 2.2.2). */
   .hero__pause {
     position: absolute; z-index: 2; top: clamp(1rem, 3vh, 1.75rem); right: clamp(1rem, 5vw, 4.5rem);
     width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff;
