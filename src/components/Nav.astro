@@ -1,24 +1,62 @@
 ---
+import { GENRES } from '../lib/work.ts';
+import { EMAIL, INSTAGRAM } from '../lib/contact.ts';
+
 // `light` is for pages on the light theme (legal): dark type, no photo behind.
 // `href` is where the book link goes: the booking intake, or a genre's own intake.
-// `cta={false}` drops the book link where the hero already shows the same button.
-// `work={false}` drops the Work link on the home page, where the genres are already in view.
-const { light = false, href = '/book/', cta = true, work = true } = Astro.props as { light?: boolean; href?: string; cta?: boolean; work?: boolean };
+// `cta`: true shows the book link, false drops it (the booking pages themselves), and 'bar' shows it
+// only once the header has become the slim bar (home, where the hero already shows the same button).
+const { light = false, href = '/book/', cta = true } = Astro.props as { light?: boolean; href?: string; cta?: boolean | 'bar' };
+
+const trim = (p: string) => p.replace(/\/+$/, '') || '/';
+const path = trim(Astro.url.pathname);
+const here = (p: string) => (trim(p) === path ? 'page' : undefined);
+const inWork = path.startsWith('/work/');
+const onBook = path.startsWith('/book');
+const genres = GENRES.map((g) => ({ href: `/work/${g.slug}/`, title: g.title }));
 ---
 <header class={`nav${light ? ' nav--light' : ''}`}>
   <div class="container nav__in">
     <a href="/" class="nav__brand condensed" aria-label="SNAPSBYROSA home">SNAPSBYROSA</a>
-    <div class="nav__links">
-      {work && <a href="/#work" class="nav__link">Work</a>}
-      {cta && <a href={href} class="nav__cta">Book a shoot</a>}
-    </div>
+    <nav class="nav__links" aria-label="Site">
+      <div class="nav__item">
+        <button class={`nav__link nav__more${inWork ? ' is-here' : ''}`} type="button" aria-expanded="false" aria-controls="nav-work">
+          Work<svg class="nav__caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+        <ul class="nav__drop" id="nav-work" hidden>
+          {genres.map((g) => <li><a href={g.href} aria-current={here(g.href)}>{g.title}</a></li>)}
+        </ul>
+      </div>
+      <a href="/client-work/" class="nav__link" aria-current={here('/client-work/')}>Client work</a>
+      <a href="/#about" class="nav__link">About</a>
+      {cta && <a href={href} class={`nav__cta${cta === 'bar' ? ' nav__cta--bar' : ''}`}>Book a shoot</a>}
+    </nav>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
   </div>
 </header>
+<div class="menu" id="menu" hidden>
+  <nav class="menu__nav" aria-label="Site">
+    <p class="menu__label" aria-hidden="true">Work</p>
+    <ul class="menu__list" aria-label="Work">
+      {genres.map((g) => <li><a class="menu__link condensed" href={g.href} aria-current={here(g.href)}>{g.title}</a></li>)}
+    </ul>
+    <ul class="menu__list menu__list--more">
+      <li><a class="menu__link condensed" href="/client-work/" aria-current={here('/client-work/')}>Client work</a></li>
+      <li><a class="menu__link condensed" href="/#about">About</a></li>
+    </ul>
+  </nav>
+  <div class="menu__foot">
+    {!onBook && <a class="btn menu__book" href={href}>Book a shoot</a>}
+    <p class="menu__small">
+      <a href="/legal/">FAQ and terms</a><span aria-hidden="true">·</span><a href={INSTAGRAM} rel="noopener">Instagram</a><span aria-hidden="true">·</span><a href={`mailto:${EMAIL}`}>Email</a>
+    </p>
+  </div>
+</div>
 
 <script is:inline>
   /* At the top the header sits as it always did. A little way down it turns into a slim bar with its own
-     background; further down it slides away, and any scroll up brings it back. Over the pinned phone hero
-     it stays as at the top, so it never covers the video's pause button. */
+     background; further down it slides away, and any scroll up brings it back. Over a pinned phone hero
+     it stays as at the top. */
   (function () {
     var n = document.querySelector('.nav');
     if (!n) return;
@@ -33,13 +71,56 @@ const { light = false, href = '/book/', cta = true, work = true } = Astro.props 
       n.classList.toggle('is-bar', bar);
       var hold = (pinned ? end : 0) + innerHeight * 0.3;
       if (!bar || y < hold) n.classList.remove('is-hidden');
-      else if (d > 4) n.classList.add('is-hidden');
+      else if (d > 4) { n.classList.add('is-hidden'); work(false); }
       else if (d < -4) n.classList.remove('is-hidden');
       if (Math.abs(d) > 4 || !bar) last = y;
     }
     function ask() { if (!raf) raf = requestAnimationFrame(set); }
     addEventListener('scroll', ask, { passive: true });
     addEventListener('resize', ask);
+
+    /* Work: a disclosure (W3C APG disclosure navigation). A click opens the list of genres; Escape, a click
+       elsewhere or moving focus out of it closes it. No hover menu, no focus trap. */
+    var more = n.querySelector('.nav__more'), drop = document.getElementById('nav-work'), item = more && more.parentNode;
+    function work(open, focus) {
+      if (!more || (more.getAttribute('aria-expanded') === 'true') === open) return;
+      more.setAttribute('aria-expanded', open); drop.hidden = !open;
+      if (!open && focus) more.focus();
+    }
+    if (more) {
+      more.addEventListener('click', function () { work(more.getAttribute('aria-expanded') !== 'true'); });
+      item.addEventListener('focusout', function (e) { if (e.relatedTarget && !item.contains(e.relatedTarget)) work(false); });
+      document.addEventListener('click', function (e) { if (!item.contains(e.target)) work(false); });
+    }
+
+    /* Phone: Menu opens a full-screen panel. While it is open the page behind does not scroll and is out
+       of reach (inert), so Tab runs from Close straight into the panel; Escape or any link closes it. */
+    var t = n.querySelector('.nav__toggle'), m = document.getElementById('menu'), shut = 0;
+    var quiet = matchMedia('(prefers-reduced-motion: reduce)');
+    function others(fn) { [].forEach.call(document.body.children, function (el) { if (el !== n && el !== m) fn(el); }); }
+    function menu(open, how) {
+      if (!t || (t.getAttribute('aria-expanded') === 'true') === open) return;
+      clearTimeout(shut);
+      t.setAttribute('aria-expanded', open); t.textContent = open ? 'Close' : 'Menu';
+      n.classList.toggle('is-open', open);
+      document.documentElement.classList.toggle('is-menu', open);
+      others(function (el) { el.inert = open; });
+      if (open) { m.hidden = false; m.offsetWidth; m.classList.add('is-open'); work(false); return; }
+      m.classList.remove('is-open');
+      if (how === 'now' || quiet.matches) m.hidden = true; else shut = setTimeout(function () { m.hidden = true; }, 250);
+      if (how === 'focus') t.focus();
+    }
+    if (t) {
+      t.addEventListener('click', function () { menu(t.getAttribute('aria-expanded') !== 'true'); });
+      m.addEventListener('click', function (e) { if (e.target.closest('a')) menu(false, 'now'); });
+      matchMedia('(max-width: 720px)').addEventListener('change', function (e) { if (!e.matches) menu(false, 'now'); });
+      addEventListener('pageshow', function () { menu(false, 'now'); });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (t && t.getAttribute('aria-expanded') === 'true') menu(false, 'focus');
+      else if (more && more.getAttribute('aria-expanded') === 'true') work(false, true);
+    });
     set();
   })();
 </script>
@@ -58,18 +139,18 @@ const { light = false, href = '/book/', cta = true, work = true } = Astro.props 
   .nav--light.is-bar { background-color: color-mix(in srgb, var(--bone) 90%, transparent); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent); }
   .nav.is-hidden { transform: translateY(-100%); }
   .nav.is-hidden:focus-within { transform: none; }
-  /* In the bar booking runs through the floating button at the foot (StickyBook), so there are never two. */
-  .nav.is-bar .nav__cta { display: none; }
   .nav.is-bar .nav__brand { font-size: var(--fs-small); }
   @media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
-  /* The empty part of the bar lets taps through, so controls under it (the hero's pause button) work. */
+  /* The empty part of the header lets taps through to the photo or page under it. */
   .nav:not(.is-bar), .nav:not(.is-bar) * { pointer-events: none; }
-  .nav a, .nav button { pointer-events: auto; }
+  .nav:not(.is-bar) :is(a, button) { pointer-events: auto; }
   .nav--light { color: var(--ink); }
   .nav__in { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-  .nav__links { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); }
-  .nav__link { font-size: var(--fs-small); font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; transition: color 0.3s var(--ease); }
+  .nav__links { display: flex; align-items: center; gap: clamp(1rem, 2.4vw, 2rem); }
+  .nav__link { font-size: var(--fs-small); font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; transition: color 0.3s var(--ease); }
   .nav__link:hover { color: var(--red); }
+  /* The page you are on: a thin red underline, lighter than the 2 px line under Book a shoot. */
+  .nav__link[aria-current="page"], .nav__more.is-here { text-decoration: underline 1px var(--red); text-underline-offset: 0.5em; }
   .nav__brand { font-size: var(--fs-lead); display: inline-flex; align-items: center; min-height: 44px; }
   .nav__cta {
     font-size: var(--fs-small); font-weight: 700;
@@ -78,4 +159,58 @@ const { light = false, href = '/book/', cta = true, work = true } = Astro.props 
     transition: color 0.3s var(--ease);
   }
   .nav__cta:hover { color: var(--red); }
+  /* Home: the hero shows Book a shoot at the top; the header's own link takes over once it is a bar,
+     so the links stay flush with the right edge over the hero. The header is fixed: the page never moves. */
+  .nav:not(.is-bar) .nav__cta--bar { display: none; }
+
+  .nav__item { position: relative; }
+  .nav__caret { width: 0.625rem; height: 0.375rem; transition: transform 0.25s var(--ease); }
+  .nav__more[aria-expanded="true"] .nav__caret { transform: rotate(180deg); }
+  .nav__drop {
+    position: absolute; top: calc(100% + 0.25rem); left: -1rem; min-width: 12rem; list-style: none;
+    padding: 0.375rem 0; background: var(--night); border-radius: 2px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--bone) 12%, transparent), 0 1rem 2.5rem rgba(0, 0, 0, 0.35);
+  }
+  .nav__drop[hidden] { display: none; }
+  .nav__drop a {
+    display: flex; align-items: center; min-height: 44px; padding-inline: 1rem;
+    font-size: var(--fs-small); font-weight: 600; transition: color 0.2s var(--ease);
+  }
+  .nav__drop a:hover { color: var(--red); }
+  .nav__drop a[aria-current="page"] { text-decoration: underline 1px var(--red); text-underline-offset: 0.5em; }
+  .nav--light .nav__drop { background: var(--bone); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent), 0 1rem 2.5rem rgba(23, 19, 15, 0.15); }
+
+  .nav__toggle { display: none; font-size: var(--fs-small); font-weight: 700; min-height: 44px; min-width: 44px; padding-inline: 0.25rem; margin-right: -0.25rem; }
+
+  /* Phone: logo and Menu only; booking runs through the floating button at the foot (StickyBook). */
+  @media (max-width: 720px) {
+    .nav__links { display: none; }
+    .nav__toggle { display: inline-flex; align-items: center; justify-content: flex-end; }
+  }
+  /* Open: the header stays above the panel, on the panel's own dark, never slid away. */
+  .nav.is-open { z-index: 41; transform: none; background-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--bone); }
+  .nav.is-open, .nav.is-open * { pointer-events: auto; }
+  :global(html.is-menu) { overflow: hidden; }
+
+  .menu {
+    position: fixed; inset: 0; z-index: 40; overflow-y: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; gap: 2rem;
+    padding: calc(5.5rem + env(safe-area-inset-top)) var(--gutter) max(1.5rem, env(safe-area-inset-bottom));
+    background: var(--night); color: var(--bone);
+    opacity: 0; transition: opacity 0.25s var(--ease);
+  }
+  .menu.is-open { opacity: 1; }
+  .menu[hidden] { display: none; }
+  @media (min-width: 721px) { .menu { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .menu { transition: none; } }
+  .menu__label { font-size: var(--fs-small); font-weight: 600; color: var(--smoke); margin-bottom: 0.25rem; }
+  .menu__list { list-style: none; }
+  .menu__list--more { margin-top: 1.25rem; }
+  .menu__link { display: flex; align-items: center; min-height: 48px; font-size: clamp(2rem, 9vw, 2.5rem); transition: color 0.2s var(--ease); }
+  .menu__link:hover { color: var(--red); }
+  .menu__link[aria-current="page"] { text-decoration: underline 2px var(--red); text-underline-offset: 0.2em; }
+  .menu__foot { margin-top: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+  .menu__book { justify-content: center; }
+  .menu__small { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.6rem; font-size: var(--fs-small); color: var(--smoke); }
+  .menu__small a { display: inline-flex; align-items: center; min-height: 44px; color: var(--bone); }
 </style>
