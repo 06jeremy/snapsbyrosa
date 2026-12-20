@@ -18,7 +18,7 @@ export type Genre = {
   line: string;
   ask: string; // with a package: the line before "Message me on WhatsApp" for anything else; without: the line under the booking heading
   msg: string;
-  offer?: 'birthday' | 'content' | 'weddingFull';
+  offer?: 'birthday' | 'content' | 'sporter' | 'event' | 'weddingFull';
   // A second package shown beside the first on the genre page.
   also?: 'weddingDay';
   // Which client case leads the case section on the genre page (src/components/Cases.astro).
@@ -58,6 +58,7 @@ export const GENRES: Genre[] = [
     line: 'Athletes in training, on the track and in the gym.',
     ask: 'Send me your sport, the place and the date, and I’ll send you a quote.',
     msg: 'Hi Jeremy, I’d like to book a sport shoot.\nSport: \nPlace: \nDate: ',
+    offer: 'sporter',
     photos: [
       { file: '01.jpg', alt: 'Sprinter drives out of a start on an indoor track' },
       { file: '02.jpg', alt: 'Athlete in a tracksuit stands on a blue outdoor track' },
@@ -92,6 +93,7 @@ export const GENRES: Genre[] = [
     ask: 'Send me the date, the place and how long it runs, and I’ll send you a quote.',
     msg: 'Hi Jeremy, I’d like to book you for an event.\nDate: \nPlace: \nHow long it runs: ',
     fixedTimes: false,
+    offer: 'event',
     cases: 'csa',
     quote: {
       text: 'The real-time social media coverage, interviews, photography, video content, and daily highlights significantly enhanced the visibility and engagement of the event.',

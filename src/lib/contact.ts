@@ -23,6 +23,11 @@ export const WEDDING_TERMS = {
   galleryWeeks: 3,      // full online gallery
 };
 
+// Travel: free within this distance of The Hague; further away it goes into the quote.
+// Amounts per zone stay in the price engine (foundation, 2026-12-20), never on the site.
+export const TRAVEL = { freeKm: 15 };
+export const TRAVEL_LINE = `Travel within ${TRAVEL.freeKm} km of The Hague is included. Further away, I add travel to the quote.`;
+
 // Euro amounts with a thousands separator: 1900 -> "1,900".
 export const euro = (n: number) => `€${n.toLocaleString('en-GB')}`;
 
@@ -37,9 +42,24 @@ export const OFFERS = {
   },
   content: {
     price: 400,
+    hours: 2,
     photos: 15,
     clips: 3,
     deliveryWeeks: 2,
+  },
+  // Same work as The Birthday Hour, so the same starting price (price engine, 2026-12-20).
+  sporter: {
+    price: 225,
+    hours: 1,
+    photos: 10,
+    clips: 1,
+    deliveryWeeks: 1,
+  },
+  // Events follow the price rule: 2 hours with about 50 photos is the starting price; longer costs more.
+  event: {
+    price: 275,
+    hours: 2,
+    photos: 50,
   },
   // Weddings: normal prices from the rate card, final amounts (no VAT charged).
   weddingFull: { price: 1900, from: '9:00', until: 'midnight', hours: 13, photos: 250 }, // hours: shooting time, breaks excluded
@@ -50,6 +70,8 @@ export const OFFERS = {
 // How each package reads on the site (home page and its genre page).
 const b = OFFERS.birthday;
 const c = OFFERS.content;
+const sp = OFFERS.sporter;
+const ev = OFFERS.event;
 const wf = OFFERS.weddingFull;
 const wd = OFFERS.weddingDay;
 const we = OFFERS.weddingEvening;
@@ -77,7 +99,7 @@ export const PACKAGES: Record<string, Package> = {
     title: 'Content',
     cta: 'Book a content shoot',
     lines: [
-      'One shoot for your page or your business',
+      `${c.hours} hours of shooting for your page or your business`,
       `${c.photos} edited photos and ${c.clips} short clips`,
       `All photos within ${c.deliveryWeeks} weeks`,
     ],
@@ -86,6 +108,33 @@ export const PACKAGES: Record<string, Package> = {
     unit: 'a shoot',
     note: '',
     msg: 'Hi Jeremy, I’d like to book a content shoot.\nBrand: \nDate: ',
+  },
+  sporter: {
+    title: 'Athlete shoot',
+    cta: 'Book an athlete shoot',
+    lines: [
+      `${sp.hours} hour of shooting`,
+      `${sp.photos} edited photos and a short clip`,
+      `Sneak peek within ${TERMS.sneakPeekHours} hours`,
+      `All photos within ${sp.deliveryWeeks} week`,
+    ],
+    price: sp.price,
+    from: true,
+    note: '',
+    msg: 'Hi Jeremy, I’d like to book an athlete shoot.\nSport: \nPlace: \nDate: ',
+  },
+  event: {
+    title: 'Event coverage',
+    cta: 'Ask for a quote',
+    lines: [
+      `${ev.hours} hours of shooting`,
+      `About ${ev.photos} edited photos`,
+      'The price depends on how long it runs',
+    ],
+    price: ev.price,
+    from: true,
+    note: '',
+    msg: 'Hi Jeremy, I’d like to book you for an event.\nDate: \nPlace: \nHow long it runs: ',
   },
   weddingFull: {
     title: 'Full day',

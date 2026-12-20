@@ -8,7 +8,7 @@ import Footer from '../../components/Footer.astro';
 import StickyBook from '../../components/StickyBook.astro';
 import Cases from '../../components/Cases.astro';
 import { GENRES, workImage, type Genre } from '../../lib/work.ts';
-import { PACKAGES, TERMS, EMAIL, whatsapp, euro } from '../../lib/contact.ts';
+import { PACKAGES, TERMS, TRAVEL_LINE, EMAIL, whatsapp, euro } from '../../lib/contact.ts';
 import { PACKAGE_LINK } from '../../lib/intake.ts';
 
 export function getStaticPaths() {
@@ -161,7 +161,7 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
               <figcaption><strong>{g.quote.name}</strong>, {g.quote.role}</figcaption>
             </figure>
           )}
-          <p class="book__facts">I reply within {TERMS.replyHours} hours. <span lang="nl">Liever Nederlands? Stuur je bericht gerust in het Nederlands.</span> No VAT added. Use on your own website and socials included. Or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> · <a href="/legal/">Full terms</a></p>
+          <p class="book__facts">I reply within {TERMS.replyHours} hours. <span lang="nl">Liever Nederlands? Stuur je bericht gerust in het Nederlands.</span> No VAT added. {TRAVEL_LINE} Use on your own website and socials included. Or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> · <a href="/legal/">Full terms</a></p>
         </div>
       </div>
     </section>

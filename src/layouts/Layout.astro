@@ -4,10 +4,12 @@ import fontUrl from '../assets/fonts/archivo-latin-wdth-normal.woff2?url';
 import Analytics from '../components/Analytics.astro';
 import { GENRES } from '../lib/work.ts';
 import { PACKAGES } from '../lib/contact.ts';
-const BUSINESS = 'Photo and video in The Hague: photos and short clips, ready to post, for a launch, a match, a birthday or a wedding. Shot and edited by Jeremy Rosa.';
+// Default page description and the business summary in the search data. Only true facts the page also
+// shows (About: "From Curaçao, based in The Hague"); no lists of cities or keywords, which Google treats as spam.
+const BUSINESS = 'Jeremy Rosa, Curaçaoan photographer and videographer based in The Hague. Weddings, sport, portraits, events and brands, in photos, short clips and carousels ready to post.';
 // `pageLd`: extra search data for one page (a genre page passes its gallery).
 const {
-  title = 'SNAPSBYROSA — Photographer in The Hague',
+  title = 'Photographer and videographer in The Hague — SNAPSBYROSA',
   description = BUSINESS,
   path = '/',
   theme = 'dark',
@@ -21,10 +23,27 @@ const canonical = site + path;
 // a genre page passes its own cover so a shared link previews that genre.
 const ogImage = image ? new URL(image, site).href : `${site}/img/og-cover.jpg`;
 
+// Bookings only in the Netherlands (Jeremy, 20 December 2026), so Curaçao is not a service area.
+// Languages: English and Dutch, as the booking blocks say; Papiamentu only once Jeremy speaks it.
+const LANGUAGES = ['en', 'nl'];
+const website = { '@type': 'WebSite', '@id': `${site}/#website`, url: site + '/', name: 'SNAPSBYROSA', alternateName: 'Snaps by Rosa', inLanguage: 'en', publisher: { '@id': `${site}/#business` } };
+const person = {
+  '@type': 'Person',
+  '@id': `${site}/#jeremy`,
+  name: 'Jeremy Rosa',
+  alternateName: 'Jeremy Jordan Rosa',
+  jobTitle: 'Photographer and videographer',
+  description: 'Photographer and videographer from Curaçao, based in The Hague.',
+  url: `${site}/#about`,
+  worksFor: { '@id': `${site}/#business` },
+  knowsLanguage: LANGUAGES,
+  sameAs: ['https://instagram.com/snapsbyrosa'],
+};
 const business = {
   '@type': 'ProfessionalService',
   '@id': `${site}/#business`,
   name: 'SNAPSBYROSA',
+  alternateName: 'Snaps by Rosa',
   description: BUSINESS,
   url: site + '/',
   image: ogImage,
@@ -38,8 +57,10 @@ const business = {
     addressRegion: 'South Holland',
     addressCountry: 'NL',
   },
-  areaServed: ['The Hague', 'Netherlands'],
-  founder: { '@type': 'Person', name: 'Jeremy Jordan Rosa', jobTitle: 'Photographer and videographer' },
+  areaServed: [{ '@type': 'City', name: 'The Hague' }, { '@type': 'Country', name: 'Netherlands' }],
+  knowsLanguage: LANGUAGES,
+  knowsAbout: [...GENRES.map((g) => g.role.replace('photographer', 'photography')), 'Videography', 'Short video clips', 'Photo carousels'],
+  founder: { '@id': `${site}/#jeremy` },
   hasOfferCatalog: {
     '@type': 'OfferCatalog',
     name: 'Photography',
@@ -53,7 +74,7 @@ const business = {
     }),
   },
 };
-const jsonLd = { '@context': 'https://schema.org', '@graph': [business, ...pageLd] };
+const jsonLd = { '@context': 'https://schema.org', '@graph': [business, website, person, ...pageLd] };
 ---
 
 <!doctype html>
