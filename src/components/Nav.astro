@@ -1,17 +1,16 @@
 ---
-import { whatsapp } from '../lib/contact.ts';
 // `light` is for pages on the light theme (legal): dark type, no photo behind.
-// `msg` pre-fills the WhatsApp message (a genre page passes its own).
+// `href` is where the book link goes: the booking intake, or a genre's own intake.
 // `cta={false}` drops the book link where the hero already shows the same button.
 // `work={false}` drops the Work link on the home page, where the genres are already in view.
-const { light = false, msg, cta = true, work = true } = Astro.props as { light?: boolean; msg?: string; cta?: boolean; work?: boolean };
+const { light = false, href = '/book/', cta = true, work = true } = Astro.props as { light?: boolean; href?: string; cta?: boolean; work?: boolean };
 ---
 <header class={`nav${light ? ' nav--light' : ''}`}>
   <div class="container nav__in">
     <a href="/" class="nav__brand condensed" aria-label="SNAPSBYROSA home">SNAPSBYROSA</a>
     <div class="nav__links">
       {work && <a href="/#work" class="nav__link">Work</a>}
-      {cta && <a href={whatsapp(msg)} class="nav__cta" target="_blank" rel="noopener">Book on WhatsApp</a>}
+      {cta && <a href={href} class="nav__cta">Book a shoot</a>}
     </div>
   </div>
 </header>

@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
-import { whatsapp, EMAIL, INSTAGRAM, TERMS } from '../lib/contact.ts';
+import { EMAIL, INSTAGRAM, TERMS } from '../lib/contact.ts';
 
 // Four stations, read left to right. The facts hold for every genre; weddings differ in the
 // deposit (30%) and the sneak peek (48 hours), so the home page states what is true for both.
@@ -28,7 +28,7 @@ const steps = [
           </li>
         ))}
       </ol>
-      <a href={whatsapp()} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
+      <a href="/book/" class="btn">Book a shoot</a>
       <ul class="contact__alt">
         <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
         <li><a href={INSTAGRAM} target="_blank" rel="noopener" aria-label="Instagram @snapsbyrosa">Instagram</a></li>

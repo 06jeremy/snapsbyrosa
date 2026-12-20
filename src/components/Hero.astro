@@ -1,7 +1,6 @@
 ---
 import { Image, getImage } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
-import { whatsapp } from '../lib/contact.ts';
 import { GENRES, workImage } from '../lib/work.ts';
 
 // The five genres in the first screen, each with its cover photo (01.jpg), each opening its page.
@@ -46,7 +45,7 @@ const TALL = '(orientation: portrait) and (max-width: 900px)';
   <div class="container hero__body">
     <h1 class="hero__title display"><span class="hero__kicker hero__in" style="--s: 0.1">Photo and video <span aria-hidden="true">·</span> Based in The Hague</span> <span class="hero__line hero__in" style="--s: 0.16">People who weren’t there</span><br> <span class="hero__line hero__in" style="--s: 0.22">will wish they were.</span></h1>
     <p class="hero__sub hero__in rise" style="--s: 0.3">Photos, short clips and carousels that tell your story, ready to post.</p>
-    <a href={whatsapp()} class="btn hero__in rise" style="--i: 1; --s: 0.38" target="_blank" rel="noopener">Book on WhatsApp</a>
+    <a href="/book/" class="btn hero__in rise" style="--i: 1; --s: 0.38">Book a shoot</a>
   </div>
 
   <div class="container">

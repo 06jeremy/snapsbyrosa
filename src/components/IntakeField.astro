@@ -1,0 +1,83 @@
+---
+// One question of the booking intake (src/lib/intake.ts). Every field carries its own error line,
+// filled by the script in /book/[genre].astro.
+import type { Field } from '../lib/intake.ts';
+const { f } = Astro.props as { f: Field };
+const id = `f-${f.id}`;
+const err = `${id}-err`;
+const hint = f.hint ? `${id}-hint` : '';
+const desc = [hint, err].filter(Boolean).join(' ');
+const attrs = {
+  'data-field': f.id,
+  'data-kind': f.kind,
+  'data-required': f.required ? '' : undefined,
+  'data-show-id': f.showIf?.id,
+  'data-show-v': f.showIf?.v.join(' '),
+  hidden: f.showIf ? true : undefined,
+};
+const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const parts = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening']];
+---
+{(f.kind === 'choice' || f.kind === 'multi') && (
+  <fieldset class="f" id={id} {...attrs} aria-describedby={desc}>
+    <legend class="f__label">{f.label}</legend>
+    {f.hint && <p class="f__hint" id={hint}>{f.hint}</p>}
+    <div class="f__opts">
+      {f.opts.map((o) => (
+        <label class="opt">
+          <input type={f.kind === 'multi' ? 'checkbox' : 'radio'} name={f.id} value={o.v} />
+          <span class="opt__text">{o.label}{o.hint && <small>{o.hint}</small>}</span>
+        </label>
+      ))}
+    </div>
+    <p class="f__err" id={err} hidden></p>
+  </fieldset>
+)}
+{(f.kind === 'text' || f.kind === 'area' || f.kind === 'time') && (
+  <div class="f" {...attrs}>
+    <label class="f__label" for={id}>{f.label}</label>
+    {f.hint && <p class="f__hint" id={hint}>{f.hint}</p>}
+    {f.kind === 'area'
+      ? <textarea class="f__input" id={id} name={f.id} rows="4" aria-describedby={desc} />
+      : <input class={`f__input${f.kind === 'time' ? ' f__input--short' : ''}`} id={id} name={f.id}
+          type={f.kind === 'time' ? 'time' : 'text'} autocomplete={'autocomplete' in f ? f.autocomplete ?? 'off' : 'off'}
+          placeholder={'placeholder' in f ? f.placeholder : undefined} aria-describedby={desc} />}
+    <p class="f__err" id={err} hidden></p>
+  </div>
+)}
+{f.kind === 'date' && (
+  <div class="f" {...attrs}>
+    <label class="f__label" for={id}>{f.label}</label>
+    {f.hint && <p class="f__hint" id={hint}>{f.hint}</p>}
+    <input class="f__input f__input--short" id={id} name={f.id} type="date" aria-describedby={desc} />
+    {f.unsure && (
+      <label class="opt opt--check"><input type="checkbox" name={`${f.id}-unsure`} /><span class="opt__text">{f.unsure.label}</span></label>
+    )}
+    {f.soon && <p class="f__warn" data-weeks={f.soon.weeks} hidden>{f.soon.text}</p>}
+    <p class="f__err" id={err} hidden></p>
+  </div>
+)}
+{f.kind === 'period' && (
+  <fieldset class="f" id={id} {...attrs} aria-describedby={desc}>
+    <legend class="f__label">{f.label}</legend>
+    {f.hint && <p class="f__hint" id={hint}>{f.hint}</p>}
+    <div class="f__pair">
+      <label class="f__sub">From<input class="f__input" name={`${f.id}-from`} type="date" /></label>
+      <label class="f__sub">Until<input class="f__input" name={`${f.id}-to`} type="date" /></label>
+    </div>
+    <p class="f__sub" id={`${id}-days`}>Which days suit you?</p>
+    <div class="f__chips" role="group" aria-labelledby={`${id}-days`}>
+      {days.map((d, i) => (
+        <label class="chip"><input type="checkbox" name={`${f.id}-day`} value={i} /><span>{d}</span></label>
+      ))}
+    </div>
+    <p class="f__sub" id={`${id}-parts`}>Time of day</p>
+    <div class="f__chips" role="group" aria-labelledby={`${id}-parts`}>
+      {parts.map(([v, l]) => (
+        <label class="chip"><input type="checkbox" name={`${f.id}-part`} value={v} /><span>{l}</span></label>
+      ))}
+    </div>
+    <label class="opt opt--check"><input type="checkbox" name={`${f.id}-flex`} /><span class="opt__text">I’m flexible, suggest something</span></label>
+    <p class="f__err" id={err} hidden></p>
+  </fieldset>
+)}

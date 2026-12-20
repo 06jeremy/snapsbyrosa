@@ -1,12 +1,13 @@
 ---
 import { Image } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
-import { PACKAGES, OFFERS, whatsapp, euro } from '../lib/contact.ts';
+import { PACKAGES, OFFERS, euro } from '../lib/contact.ts';
+import { PACKAGE_LINK } from '../lib/intake.ts';
 
 // The two fixed-price packages. Their text lives in contact.ts (shared with the genre pages).
 const offers = [
-  { ...PACKAGES.birthday, img: 'portfolio-12.jpg', pos: '50% 28%' },
-  { ...PACKAGES.content, img: 'portfolio-31.jpg', pos: '50% 40%' },
+  { ...PACKAGES.birthday, href: PACKAGE_LINK.birthday, img: 'portfolio-12.jpg', pos: '50% 28%' },
+  { ...PACKAGES.content, href: PACKAGE_LINK.content, img: 'portfolio-31.jpg', pos: '50% 40%' },
 ];
 // Weddings get a band under the two panels: the price answers the question, the page holds the detail.
 const wd = OFFERS.weddingDay;
@@ -34,7 +35,7 @@ const wf = OFFERS.weddingFull;
           {o.lines.map((l) => <li>{l}</li>)}
         </ul>
         <p class="offer__price">From {euro(o.price)}</p>
-        <a href={whatsapp(o.msg)} class="btn" target="_blank" rel="noopener">Book this shoot</a>
+        <a href={o.href} class="btn">Book this shoot</a>
         {o.note && <p class="offer__note">{o.note}</p>}
       </div>
     </article>

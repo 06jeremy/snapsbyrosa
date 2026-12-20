@@ -9,15 +9,17 @@ import StickyBook from '../../components/StickyBook.astro';
 import Cases from '../../components/Cases.astro';
 import { GENRES, workImage, type Genre } from '../../lib/work.ts';
 import { PACKAGES, TERMS, EMAIL, whatsapp, euro } from '../../lib/contact.ts';
+import { PACKAGE_LINK } from '../../lib/intake.ts';
 
 export function getStaticPaths() {
   return GENRES.map((g) => ({ params: { slug: g.slug }, props: { g } }));
 }
 
 const { g } = Astro.props as { g: Genre };
-const pkg = g.offer ? PACKAGES[g.offer] : null;
+const pkg = g.offer ? { ...PACKAGES[g.offer], href: PACKAGE_LINK[g.offer] } : null;
 // A second package (the shorter day on weddings) gets its own card with its price and its own link.
-const alt = g.also ? PACKAGES[g.also] : null;
+const alt = g.also ? { ...PACKAGES[g.also], href: PACKAGE_LINK[g.also] } : null;
+const book = `/book/${g.slug}/`;
 const shots = g.photos.map((p, i) => {
   const src = workImage(g.slug, p.file);
   return { ...p, src, ratio: src.width / src.height, n: i + 1 };
@@ -74,7 +76,7 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
   image={share.src}
 >
   <a href="#main" class="skip-link">Skip to content</a>
-  <Nav msg={g.msg} />
+  <Nav href={book} />
   <main id="main">
     <header class="g-head panel">
       <figure id="photo-1" class="panel__bg">
@@ -137,13 +139,13 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
               <p class="book__price">{p.from && <span>From </span>}<strong>{euro(p.price)}</strong> {p.unit}</p>
               <ul class="book__list">{p.lines.map((l) => <li>{l}</li>)}</ul>
               {cards.length === 1 && p.note && <p class="book__note">{p.note}</p>}
-              <a href={whatsapp(p.msg)} class:list={['btn', i > 0 && 'btn--line']} target="_blank" rel="noopener">{p.cta}</a>
+              <a href={p.href} class:list={['btn', i > 0 && 'btn--line']}>{p.cta}</a>
             </div>
           )) : (
             <div class="book__card">
               <h3 class="book__name condensed">Price on request</h3>
               <ul class="book__list">{terms.map((t) => <li>{t}</li>)}</ul>
-              <a href={whatsapp(g.msg)} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
+              <a href={book} class="btn">Ask for a quote</a>
             </div>
           )}
           {cards.length > 1 && pkg?.addon && <p class="book__note book__addon">{pkg.addon}</p>}
@@ -174,7 +176,7 @@ const share = await getImage({ src: shots[0].src, width: 1080, format: 'jpg', qu
     </nav>
   </main>
   <Footer />
-  <StickyBook msg={g.msg} />
+  <StickyBook href={book} />
 </Layout>
 
 <style>

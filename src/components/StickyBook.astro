@@ -1,9 +1,8 @@
 ---
-import { whatsapp } from '../lib/contact.ts';
-// `msg` pre-fills the WhatsApp message (a genre page passes its own).
-const { msg } = Astro.props as { msg?: string };
+// `href` is where the button goes: the booking intake, or a genre's own intake.
+const { href = '/book/' } = Astro.props as { href?: string };
 ---
-<a class="sticky btn" href={whatsapp(msg)} target="_blank" rel="noopener" aria-hidden="true" tabindex="-1">Book on WhatsApp</a>
+<a class="sticky btn" href={href} aria-hidden="true" tabindex="-1">Book a shoot</a>
 
 <script is:inline>
   // Keep one booking button in view once the page's own booking buttons scroll away;

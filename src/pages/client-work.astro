@@ -10,10 +10,9 @@ import Footer from '../components/Footer.astro';
 import StickyBook from '../components/StickyBook.astro';
 import Cases from '../components/Cases.astro';
 import Film from '../components/Film.astro';
-import { GENRES } from '../lib/work.ts';
-import { EMAIL, TERMS, whatsapp } from '../lib/contact.ts';
+import { EMAIL, TERMS } from '../lib/contact.ts';
 
-const msg = GENRES.find((g) => g.slug === 'events')?.msg;
+const book = '/book/events/';
 // CSA and Favela Street have their own jobs above; these are the other confirmed clients.
 const clients = ['CINEX', 'MEO', 'Government of Curaçao', 'Youmeet'];
 // The placeholder exists on the dev server only, until a private client's real review arrives.
@@ -30,7 +29,7 @@ const voices = [
   path="/client-work/"
 >
   <a href="#main" class="skip-link">Skip to content</a>
-  <Nav msg={msg} />
+  <Nav href={book} />
   <main id="main" class="cw">
     <header class="container cw__head">
       <h1 class="display lines cw__title">Client work</h1>
@@ -57,12 +56,12 @@ const voices = [
     <section class="container cw__book" id="book" aria-labelledby="book-title">
       <h2 id="book-title" class="display lines cw__book-title">Planning an event?</h2>
       <p class="cw__book-ask">Tell me the date, the place and how long it runs. I reply within {TERMS.replyHours} hours.</p>
-      <a href={whatsapp(msg)} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
+      <a href={book} class="btn">Book your event</a>
       <p class="cw__book-alt">Or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. <span lang="nl">Liever Nederlands? Stuur je bericht gerust in het Nederlands.</span></p>
     </section>
   </main>
   <Footer />
-  <StickyBook msg={msg} />
+  <StickyBook href={book} />
 </Layout>
 
 <style>
