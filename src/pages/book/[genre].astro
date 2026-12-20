@@ -1,0 +1,590 @@
+---
+// The booking intake for one genre: a few short steps, then the client's own message, ready to send on
+// WhatsApp or by email. Questions and words live in src/lib/intake.ts. Answers stay in the page only:
+// nothing is stored, nothing is sent until the client presses Send in WhatsApp or their mail app.
+import Layout from '../../layouts/Layout.astro';
+import Nav from '../../components/Nav.astro';
+import IntakeField from '../../components/IntakeField.astro';
+import { GENRES } from '../../lib/work.ts';
+import { INTAKES, FINAL } from '../../lib/intake.ts';
+import { EMAIL, TERMS, whatsapp } from '../../lib/contact.ts';
+
+export function getStaticPaths() {
+  return INTAKES.map((i) => ({ params: { genre: i.slug } }));
+}
+const slug = Astro.params.genre as string;
+const intake = INTAKES.find((i) => i.slug === slug)!;
+const g = GENRES.find((x) => x.slug === slug)!;
+const steps = [...intake.steps, FINAL];
+const total = steps.length + 1; // the questions, then the message
+const what: Record<string, string> = {
+  weddings: 'your wedding', events: 'your event', sport: 'a sport shoot', portraits: 'a portrait shoot', brands: 'a content shoot',
+};
+---
+<Layout
+  title={`Book ${what[slug]} — SNAPSBYROSA`}
+  description={`A few short questions about ${what[slug]}, then your message to Jeremy is ready to send on WhatsApp or by email.`}
+  path={`/book/${slug}/`}
+  noindex
+>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <Nav cta={false} />
+  <main id="main" class="container bk">
+    <h1 class="visually-hidden">Book {what[slug]}</h1>
+    <div class="bk__top">
+      <a class="bk__genre" href={`/work/${slug}/`}>{g.title}</a>
+      <p class="bk__count" aria-live="polite"><span id="bk-count">Step 1 of {total}</span></p>
+    </div>
+    <div class="bk__bar" aria-hidden="true"><span id="bk-bar" style={`--p: ${1 / total}`}></span></div>
+
+    <noscript>
+      <div class="bk__nojs">
+        <h2 class="display bk__q">Send me your plan</h2>
+        <p class="bk__lead">The date, the place and what you have in mind. I reply within {TERMS.replyHours} hours.</p>
+        <a class="btn" href={whatsapp(g.msg)} target="_blank" rel="noopener">Book on WhatsApp</a>
+        <p class="bk__lead">Or email <a class="bk__link" href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+      </div>
+    </noscript>
+
+    <form class="bk__form" id="bk" data-genre={slug} data-deposit={intake.deposit} data-reply={TERMS.replyHours} novalidate hidden>
+      <div class="bk__errors" id="bk-errors" tabindex="-1" hidden>
+        <p class="bk__errors-title"></p>
+        <ul></ul>
+      </div>
+
+      {steps.map((s, i) => (
+        <section class="bk__step" data-step={i} hidden={i > 0} aria-labelledby={`q-${i}`}>
+          <h2 class="display bk__q" id={`q-${i}`} tabindex="-1">{s.title}</h2>
+          {s.lead && <p class="bk__lead">{s.lead}</p>}
+          <div class="bk__fields">
+            {s.fields.map((f) => <IntakeField f={f} />)}
+          </div>
+        </section>
+      ))}
+
+      <section class="bk__step" data-step={steps.length} hidden aria-labelledby="q-review">
+        <h2 class="display bk__q" id="q-review" tabindex="-1">Your message, ready to send</h2>
+        <fieldset class="bk__lang">
+          <legend class="f__label">Send it in</legend>
+          <div class="f__chips">
+            <label class="chip"><input type="radio" name="lang" value="en" checked /><span>English</span></label>
+            <label class="chip"><input type="radio" name="lang" value="nl" /><span lang="nl">Nederlands</span></label>
+          </div>
+        </fieldset>
+        <div class="note" id="bk-note" aria-label="Your message"></div>
+        <div class="bk__send">
+          <a class="btn" id="bk-wa" href={whatsapp(g.msg)} target="_blank" rel="noopener">Send on WhatsApp</a>
+          <a class="btn btn--line" id="bk-mail" href={`mailto:${EMAIL}`}>Send by email</a>
+          <button type="button" class="bk__copy" id="bk-copy">Copy message</button>
+        </div>
+        <p class="bk__status" id="bk-status" role="status"></p>
+      </section>
+
+      <section class="bk__step bk__done" data-step="done" hidden aria-labelledby="q-done">
+        <h2 class="display bk__q" id="q-done" tabindex="-1">Thank you.</h2>
+        <p class="bk__lead" id="bk-done-lead"></p>
+        <ol class="bk__next">
+          <li id="bk-next-1"></li>
+          <li>Within {TERMS.replyHours} hours you hear from me personally, with my availability and the price.</li>
+          <li>Happy with it? A {intake.deposit}% deposit holds the date for you.</li>
+        </ol>
+        <p class="bk__else" id="bk-else"></p>
+        <a class="bk__link" href={`/work/${slug}/`}>Back to the {g.title.toLowerCase()} photos</a>
+      </section>
+
+      <div class="bk__nav" id="bk-nav">
+        <button type="button" class="bk__prev" id="bk-prev" hidden>Back</button>
+        <button type="submit" class="btn bk__next-btn" id="bk-next">Continue</button>
+      </div>
+    </form>
+  </main>
+</Layout>
+
+<script>
+  import { INTAKES, FINAL, WORDS, type Field, type Lang } from '../../lib/intake.ts';
+  import { EMAIL, WHATSAPP_NUMBER } from '../../lib/contact.ts';
+
+  const form = document.getElementById('bk') as HTMLFormElement;
+  const slug = form.dataset.genre!;
+  const intake = INTAKES.find((i) => i.slug === slug)!;
+  const steps = [...intake.steps, FINAL];
+  const REVIEW = steps.length;
+  const TOTAL = steps.length + 1;
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const sections = [...form.querySelectorAll<HTMLElement>('.bk__step')];
+  const errBox = $('bk-errors');
+  const next = $<HTMLButtonElement>('bk-next');
+  const prev = $<HTMLButtonElement>('bk-prev');
+  const nav = $('bk-nav');
+  let at = 0;
+  let editing = false;
+  let via: 'wa' | 'mail' = 'wa';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  form.hidden = false;
+
+  // ---------- answers ----------
+  const el = (id: string) => form.querySelector<HTMLElement>(`[data-field="${id}"]`)!;
+  const named = (n: string) => [...form.querySelectorAll<HTMLInputElement>(`[name="${n}"]`)];
+  const checked = (n: string) => named(n).filter((i) => i.checked).map((i) => i.value);
+  const val = (n: string) => (named(n)[0]?.value ?? '').trim();
+  const shown = (f: Field) => !el(f.id).hidden;
+
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const parse = (s: string) => { const [y, m, d] = s.split('-').map(Number); return y ? new Date(y, m - 1, d) : null; };
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const fmt = (d: Date, lang: Lang, weekday = false) =>
+    new Intl.DateTimeFormat(lang === 'nl' ? 'nl-NL' : 'en-GB', { ...(weekday ? { weekday: 'long' } : {}), day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  const list = (xs: string[], lang: Lang) =>
+    xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${lang === 'nl' ? 'en' : 'and'} ${xs[xs.length - 1]}`;
+
+  // The answer to one field as the client would write it, or '' when there is none.
+  function answer(f: Field, lang: Lang): string {
+    const w = WORDS[lang];
+    switch (f.kind) {
+      case 'choice':
+      case 'multi': {
+        const vs = checked(f.id);
+        return list(f.opts.filter((o) => vs.includes(o.v)).map((o) => (lang === 'nl' ? o.nl : o.label)), lang);
+      }
+      case 'date': {
+        if (f.unsure && checked(`${f.id}-unsure`).length) return lang === 'nl' ? f.unsure.nl : f.unsure.label.toLowerCase();
+        const d = parse(val(f.id));
+        return d ? fmt(d, lang, true) : '';
+      }
+      case 'period': {
+        if (checked(`${f.id}-flex`).length) return w.flexible;
+        const a = parse(val(`${f.id}-from`)), b = parse(val(`${f.id}-to`));
+        const out: string[] = [];
+        if (a && b && a.getTime() === b.getTime()) out.push(w.on(fmt(a, lang)));
+        else if (a && b) out.push(w.between(fmt(a, lang), fmt(b, lang)));
+        else if (a) out.push(w.from(fmt(a, lang)));
+        const days = checked(`${f.id}-day`).map((i) => w.dayNames[+i]);
+        const parts = checked(`${f.id}-part`).map((p) => w.parts[p]);
+        if (days.length) out.push(`${w.days} ${list(days, lang)}`);
+        if (parts.length) out.push(list(parts, lang));
+        const s = out.join(', ');
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+      default:
+        return val(f.id);
+    }
+  }
+
+  const rows = (lang: Lang) =>
+    intake.steps.flatMap((s, i) => s.fields.filter(shown).map((f) => ({ f, step: i, v: answer(f, lang) }))).filter((r) => r.v);
+
+  function opener(lang: Lang) {
+    const by = intake.opener.byChoice;
+    const pick = by && by.map[checked(by.id)[0]];
+    return (pick ?? intake.opener)[lang];
+  }
+
+  function message(lang: Lang) {
+    const w = WORDS[lang];
+    const name = val('name');
+    const note = val('note');
+    const heard = w.heard[checked('heard')[0]] ?? '';
+    return [
+      `${w.hi(name)} ${opener(lang)}`,
+      '',
+      ...rows(lang).map((r) => `${r.f.msg[lang]}: ${r.v}`),
+      ...(note ? ['', note] : []),
+      '',
+      [heard, w.ask].filter(Boolean).join(' '),
+      w.thanks,
+    ].join('\n');
+  }
+
+  function subject(lang: Lang) {
+    const date = ['date', 'birthday'].map((id) => form.querySelector(`[data-field="${id}"]:not([hidden])`) && val(id)).find(Boolean);
+    const d = date ? parse(date) : null;
+    return `${WORDS[lang].genre[slug]}${d ? `, ${fmt(d, lang)}` : ''} – ${val('name')}`;
+  }
+
+  // ---------- the message, drawn as a note with Change on every answer ----------
+  const lang = (): Lang => (checked('lang')[0] as Lang) || 'en';
+  function drawNote() {
+    const l = lang();
+    const w = WORDS[l];
+    const box = $('bk-note');
+    box.lang = l;
+    box.replaceChildren();
+    const p = (text: string, cls = '') => { const e = document.createElement('p'); e.textContent = text; if (cls) e.className = cls; box.append(e); };
+    p(`${w.hi(val('name'))} ${opener(l)}`);
+    const dl = document.createElement('dl');
+    dl.className = 'note__rows';
+    for (const r of rows(l)) {
+      const row = document.createElement('div');
+      row.className = 'note__row';
+      const dt = document.createElement('dt'); dt.textContent = r.f.msg[l];
+      const dd = document.createElement('dd'); dd.textContent = r.v;
+      const ch = document.createElement('button');
+      ch.type = 'button'; ch.className = 'note__change'; ch.lang = 'en';
+      ch.innerHTML = `Change<span class="visually-hidden"> ${r.f.label.toLowerCase()}</span>`;
+      ch.addEventListener('click', () => { editing = true; go(r.step); });
+      row.append(dt, dd, ch);
+      dl.append(row);
+    }
+    box.append(dl);
+    const note = val('note');
+    if (note) p(note, 'note__free');
+    const heard = w.heard[checked('heard')[0]] ?? '';
+    p([heard, w.ask].filter(Boolean).join(' '));
+    p(w.thanks);
+    const nameRow = document.createElement('button');
+    nameRow.type = 'button'; nameRow.className = 'note__change note__change--end'; nameRow.lang = 'en';
+    nameRow.textContent = 'Change your name or note';
+    nameRow.addEventListener('click', () => { editing = true; go(REVIEW - 1); });
+    box.append(nameRow);
+
+    const text = message(l);
+    $<HTMLAnchorElement>('bk-wa').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+    $<HTMLAnchorElement>('bk-mail').href =
+      `mailto:${EMAIL}?subject=${encodeURIComponent(subject(l))}&body=${encodeURIComponent(text.replace(/\n/g, '\r\n'))}`;
+  }
+
+  // ---------- show and hide follow-up questions ----------
+  function follow() {
+    form.querySelectorAll<HTMLElement>('[data-show-id]').forEach((f) => {
+      const want = f.dataset.showV!.split(' ');
+      f.hidden = !checked(f.dataset.showId!).some((v) => want.includes(v));
+    });
+  }
+  // A date field with "Not fixed yet" ticked has no date to fill in.
+  function unsure() {
+    form.querySelectorAll<HTMLInputElement>('input[name$="-unsure"], input[name$="-flex"]').forEach((c) => {
+      const box = c.closest('.f')!;
+      box.querySelectorAll<HTMLInputElement>('input[type="date"], .chip input').forEach((i) => (i.disabled = c.checked));
+    });
+  }
+  function soon() {
+    form.querySelectorAll<HTMLElement>('.f__warn').forEach((w) => {
+      const d = parse((w.closest('.f')!.querySelector('input[type="date"]') as HTMLInputElement).value);
+      const limit = today(); limit.setDate(limit.getDate() + 7 * Number(w.dataset.weeks));
+      w.hidden = !(d && d >= today() && d < limit);
+    });
+  }
+  form.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    follow(); unsure(); soon();
+    if (t.name === 'lang') drawNote();
+    const f = t.closest<HTMLElement>('.f');
+    if (f && f.classList.contains('is-bad')) check(f, false);
+  });
+  const min = iso(today());
+  form.querySelectorAll<HTMLInputElement>('input[type="date"]').forEach((i) => (i.min = min));
+
+  // ---------- errors: at the field, with a way out ----------
+  type Fix = { text: string; run: () => void };
+  function setErr(f: HTMLElement, msg: string, fix?: Fix) {
+    const p = f.querySelector<HTMLElement>('.f__err')!;
+    p.replaceChildren(document.createTextNode(msg));
+    if (fix) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'f__fix'; b.textContent = fix.text;
+      b.addEventListener('click', () => { fix.run(); check(f, false); (f.querySelector('input') as HTMLInputElement)?.focus(); });
+      p.append(' ', b);
+    }
+    p.hidden = false;
+    f.classList.add('is-bad');
+    f.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea').forEach((i) => i.setAttribute('aria-invalid', 'true'));
+    if (f.tagName === 'FIELDSET') f.setAttribute('aria-invalid', 'true');
+  }
+  function clearErr(f: HTMLElement) {
+    const p = f.querySelector<HTMLElement>('.f__err')!;
+    p.hidden = true; p.replaceChildren();
+    f.classList.remove('is-bad');
+    f.querySelectorAll('[aria-invalid]').forEach((i) => i.removeAttribute('aria-invalid'));
+    f.removeAttribute('aria-invalid');
+  }
+  const setDate = (input: HTMLInputElement, d: Date) => { input.value = iso(d); input.dispatchEvent(new Event('change', { bubbles: true })); };
+
+  // Returns the error message for one field, or '' when it is fine.
+  function check(f: HTMLElement, show = true): string {
+    if (f.hidden) { clearErr(f); return ''; }
+    const id = f.dataset.field!;
+    const kind = f.dataset.kind;
+    const req = f.dataset.required !== undefined;
+    const def = [...intake.steps, FINAL].flatMap((s) => s.fields).find((x) => x.id === id)!;
+    let msg = '';
+    let fix: Fix | undefined;
+    if (kind === 'choice' || kind === 'multi') {
+      if (req && !checked(id).length) msg = def.err ?? 'Pick one.';
+    } else if (kind === 'date') {
+      const input = f.querySelector<HTMLInputElement>('input[type="date"]')!;
+      const off = !!f.querySelector<HTMLInputElement>('input[name$="-unsure"]:checked');
+      const d = parse(input.value);
+      if (!off && d && d < today()) {
+        const n = new Date(d); n.setFullYear(today().getFullYear()); if (n < today()) n.setFullYear(n.getFullYear() + 1);
+        msg = 'That date has already passed.';
+        fix = { text: `Use ${fmt(n, 'en')}`, run: () => setDate(input, n) };
+      } else if (!off && !d && input.value === '' && req) msg = def.err ?? 'Add a date.';
+    } else if (kind === 'period') {
+      const [a, b] = ['from', 'to'].map((k) => f.querySelector<HTMLInputElement>(`input[name="${id}-${k}"]`)!);
+      const flex = !!f.querySelector<HTMLInputElement>(`input[name="${id}-flex"]:checked`);
+      const da = parse(a.value), db = parse(b.value);
+      if (!flex) {
+        if (da && da < today()) { msg = 'The start date has already passed.'; fix = { text: 'Start from today', run: () => setDate(a, today()) }; }
+        else if (db && db < today()) { msg = 'The end date has already passed.'; fix = { text: 'Clear the end date', run: () => { b.value = ''; } }; }
+        else if (da && db && db < da) { msg = 'The end date is before the start date.'; fix = { text: 'Swap the dates', run: () => { const t = a.value; a.value = b.value; b.value = t; } }; }
+        else if (!da && !checked(`${id}-day`).length) msg = 'Pick a start date or a few days, or tick “I’m flexible”.';
+      }
+    } else if (req && !val(id)) msg = def.err ?? 'Fill this in.';
+    if (!show) { if (!msg) clearErr(f); else setErr(f, msg, fix); return msg; }
+    msg ? setErr(f, msg, fix) : clearErr(f);
+    return msg;
+  }
+
+  function validate(i: number) {
+    const bad = [...sections[i].querySelectorAll<HTMLElement>('.f')].map((f) => ({ f, msg: check(f) })).filter((x) => x.msg);
+    const ul = errBox.querySelector('ul')!;
+    ul.replaceChildren();
+    if (!bad.length) { errBox.hidden = true; return true; }
+    errBox.querySelector('.bk__errors-title')!.textContent = bad.length === 1 ? 'One thing to check' : `${bad.length} things to check`;
+    for (const { f, msg } of bad) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `#${f.querySelector('input, textarea')?.id || f.id}`;
+      a.textContent = msg;
+      a.addEventListener('click', (e) => { e.preventDefault(); (f.querySelector('input:not(:disabled), textarea') as HTMLElement)?.focus(); });
+      li.append(a); ul.append(li);
+    }
+    errBox.hidden = false;
+    errBox.focus();
+    return false;
+  }
+
+  // ---------- moving between steps ----------
+  function show(i: number | 'done') {
+    sections.forEach((s) => (s.hidden = s.dataset.step !== String(i)));
+    errBox.hidden = true;
+    const n = i === 'done' ? TOTAL : i + 1;
+    $('bk-count').textContent = i !== 'done' ? `Step ${n} of ${TOTAL}` : via === 'wa' ? 'Ready in WhatsApp' : 'Ready in your email';
+    $('bk-bar').style.setProperty('--p', String(n / TOTAL));
+    nav.hidden = i === 'done';
+    prev.hidden = i === 0;
+    next.hidden = i === REVIEW;
+    next.textContent = editing && i !== REVIEW ? 'Back to your message' : i === REVIEW - 1 ? 'See your message' : 'Continue';
+    if (i === REVIEW) drawNote();
+    at = i === 'done' ? at : i;
+    const h = form.querySelector<HTMLElement>(`[data-step="${i}"] .bk__q`)!;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    h.focus({ preventScroll: true });
+  }
+  function go(i: number | 'done', push = true) {
+    if (push) history.pushState({ bk: i }, '');
+    show(i);
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (at >= REVIEW || !validate(at)) return;
+    const to = editing ? REVIEW : at + 1;
+    if (to === REVIEW) editing = false;
+    go(to);
+  });
+  prev.addEventListener('click', () => history.back());
+  addEventListener('popstate', (e) => {
+    const s = e.state?.bk;
+    show(s === undefined || s === null ? 0 : s);
+  });
+
+  // ---------- sending ----------
+  function sent(how: 'wa' | 'mail') {
+    via = how;
+    const name = val('name');
+    $('q-done').textContent = `Thank you, ${name}.`;
+    $('bk-done-lead').textContent = how === 'wa'
+      ? 'Your message is ready in WhatsApp. Press Send there and it’s with me.'
+      : 'Your message is ready in your email app. Press Send there and it’s with me.';
+    const date = rows('en').find((r) => r.f.kind === 'date' || r.f.kind === 'period');
+    $('bk-next-1').textContent = !date || /^not fixed|^no deadline|^I’m flexible/.test(date.v)
+      ? 'I check my calendar and look for the time that suits you best.'
+      : date.f.kind === 'date' ? `I check my calendar for ${date.v}.` : 'I check my calendar for the days you gave.';
+    const other = how === 'wa' ? $<HTMLAnchorElement>('bk-mail') : $<HTMLAnchorElement>('bk-wa');
+    const box = $('bk-else');
+    box.replaceChildren(document.createTextNode(how === 'wa' ? 'WhatsApp didn’t open? ' : 'Your email app didn’t open? '));
+    const a = document.createElement('a');
+    a.className = 'bk__link'; a.href = other.href; a.textContent = how === 'wa' ? 'Send it by email' : 'Send it on WhatsApp';
+    if (how === 'mail') { a.target = '_blank'; a.rel = 'noopener'; }
+    box.append(a, document.createTextNode(` or write to ${EMAIL}.`));
+    setTimeout(() => go('done'), 400);
+  }
+  $('bk-wa').addEventListener('click', () => sent('wa'));
+  $('bk-mail').addEventListener('click', () => sent('mail'));
+  $('bk-copy').addEventListener('click', async () => {
+    const text = message(lang());
+    const status = $('bk-status');
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = `Copied. Paste it in WhatsApp, an Instagram message or an email to ${EMAIL}.`;
+    } catch {
+      status.textContent = `Copying didn’t work here. Select the message above and copy it, or use one of the buttons.`;
+    }
+  });
+
+  // ---------- start ----------
+  if (navigator.language?.toLowerCase().startsWith('nl')) named('lang').forEach((i) => (i.checked = i.value === 'nl'));
+  // A package card links here with its choice made: ?package=day, ?purpose=birthday.
+  new URLSearchParams(location.search).forEach((v, k) => named(k).forEach((i) => { if (i.value === v) i.checked = true; }));
+  follow(); unsure(); soon();
+  history.replaceState({ bk: 0 }, '');
+  show(0);
+  window.scrollTo(0, 0);
+</script>
+
+<!-- Global on purpose: the fields come from IntakeField.astro and the note, errors and links are drawn
+     by the script, so scoped styles would never reach them. Astro loads this CSS on the intake pages only. -->
+<style is:global>
+  .bk {
+    min-height: 100svh; max-width: calc(36rem + 2 * var(--gutter));
+    padding-top: clamp(5.5rem, 12vh, 8rem); padding-bottom: clamp(3rem, 8vh, 5rem);
+  }
+  .bk__top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .bk__genre {
+    display: inline-flex; align-items: center; min-height: 44px;
+    font-weight: 800; font-stretch: 62%; text-transform: uppercase; font-size: var(--fs-lead); letter-spacing: 0.01em;
+    transition: color 0.3s var(--ease);
+  }
+  .bk__genre:hover { color: var(--red); }
+  .bk__count { font-size: var(--fs-small); color: var(--smoke); }
+  .bk__bar { height: 2px; background: color-mix(in srgb, var(--bone) 14%, transparent); margin-bottom: clamp(2rem, 6vh, 3rem); }
+  .bk__bar span {
+    display: block; height: 100%; background: var(--red); width: calc(var(--p) * 100%);
+    transition: width 0.5s var(--ease);
+  }
+
+  .bk__q { font-size: clamp(2.4rem, 9vw, 3.6rem); margin-bottom: 0.75rem; outline: none; }
+  .bk__lead { color: var(--smoke); font-size: var(--fs-body); max-width: 40ch; margin-bottom: 0.5rem; }
+  .bk__fields { display: flex; flex-direction: column; gap: 2rem; margin-top: 1.75rem; }
+  .bk__step:not([hidden]) { animation: bk-in 0.45s var(--ease) both; }
+  @keyframes bk-in { from { opacity: 0; transform: translateY(10px); } }
+  @media (prefers-reduced-motion: reduce) { .bk__step:not([hidden]) { animation: none; } .bk__bar span { transition: none; } }
+
+  /* Fields */
+  .f { border: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+  .f[hidden] { display: none; }
+  .f__label { font-weight: 700; font-size: var(--fs-body); padding: 0; }
+  .f__hint { color: var(--smoke); font-size: var(--fs-small); margin-top: -0.35rem; }
+  .f__sub { display: flex; flex-direction: column; gap: 0.4rem; font-size: var(--fs-small); color: var(--smoke); margin-top: 0.35rem; }
+  .f__input {
+    width: 100%; min-height: 52px; padding: 0.75rem 0.9rem;
+    font: inherit; font-size: max(16px, var(--fs-body)); color: var(--bone);
+    background: color-mix(in srgb, var(--bone) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--bone) 28%, transparent); border-radius: 2px;
+    color-scheme: dark; transition: border-color 0.2s var(--ease);
+  }
+  .f__input--short { max-width: 14rem; }
+  textarea.f__input { min-height: 7.5rem; resize: vertical; line-height: 1.5; }
+  .f__input::placeholder { color: color-mix(in srgb, var(--smoke) 80%, transparent); }
+  .f__input:hover { border-color: color-mix(in srgb, var(--bone) 50%, transparent); }
+  .f__input:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; border-color: var(--bone); }
+  .f__input:disabled { opacity: 0.4; }
+  .f__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+  .f__opts { display: flex; flex-direction: column; gap: 0.5rem; }
+  .opt {
+    position: relative; display: flex; align-items: center; gap: 0.85rem; min-height: 56px; padding: 0.7rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--bone) 22%, transparent); border-radius: 2px; cursor: pointer;
+    transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+  }
+  .opt:hover { border-color: color-mix(in srgb, var(--bone) 50%, transparent); }
+  .opt input {
+    appearance: none; flex: none; width: 1.25rem; height: 1.25rem; margin: 0;
+    border: 1.5px solid var(--bone); border-radius: 50%; display: grid; place-items: center;
+  }
+  .opt input[type="checkbox"] { border-radius: 2px; }
+  .opt input::after { content: ""; width: 0.6rem; height: 0.6rem; border-radius: inherit; background: var(--bone); transform: scale(0); transition: transform 0.15s var(--ease); }
+  .opt input:checked::after { transform: scale(1); }
+  .opt input:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
+  .opt:has(input:checked) { border-color: var(--bone); background: color-mix(in srgb, var(--bone) 8%, transparent); }
+  .opt__text { display: flex; flex-direction: column; gap: 0.1rem; }
+  .opt__text small { color: var(--smoke); font-size: var(--fs-small); }
+  .opt--check { border: 0; padding-inline: 0; min-height: 44px; }
+  .opt--check:has(input:checked) { background: none; }
+
+  .f__chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip { position: relative; cursor: pointer; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chip span {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 3.25rem; min-height: 44px; padding: 0 1rem;
+    border: 1px solid color-mix(in srgb, var(--bone) 22%, transparent); border-radius: 2px; font-size: var(--fs-small); font-weight: 600;
+    transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease);
+  }
+  .chip:hover span { border-color: color-mix(in srgb, var(--bone) 50%, transparent); }
+  .chip input:checked + span { background: var(--bone); color: var(--night); border-color: var(--bone); }
+  .chip input:focus-visible + span { outline: 2px solid var(--bone); outline-offset: 3px; }
+  .chip input:disabled + span { opacity: 0.35; }
+
+  .f__err { color: #ff9a8a; font-size: var(--fs-small); font-weight: 600; }
+  .f__warn { color: var(--bone); font-size: var(--fs-small); border-left: 2px solid var(--red); padding-left: 0.75rem; }
+  .f.is-bad .f__input, .f.is-bad .opt { border-color: #ff9a8a; }
+  .f__fix {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.1rem;
+    color: var(--bone); text-decoration: underline; text-underline-offset: 3px; font-weight: 700;
+  }
+
+  .bk__errors {
+    border-left: 3px solid #ff9a8a; padding: 0.75rem 1rem; margin-bottom: 2rem;
+    background: color-mix(in srgb, #ff9a8a 8%, transparent); outline: none;
+  }
+  .bk__errors-title { font-weight: 700; margin-bottom: 0.25rem; }
+  .bk__errors ul { list-style: none; padding: 0; }
+  .bk__errors a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: 3px; color: #ffc2b8; }
+
+  .bk__nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 2.5rem; }
+  .bk__nav[hidden] { display: none; }
+  .bk__next-btn { margin-left: auto; }
+  .bk__next-btn[hidden] { display: none; }
+  .bk__prev {
+    display: inline-flex; align-items: center; min-height: 52px; padding-right: 1rem;
+    font-weight: 600; color: var(--smoke); transition: color 0.2s var(--ease);
+  }
+  .bk__prev:hover { color: var(--bone); }
+  .bk__prev[hidden] { display: none; }
+
+  /* The message: a light note on the dark page, in the words that will arrive. */
+  .bk__lang { border: 0; margin: 1.25rem 0 1.5rem; display: flex; flex-direction: column; gap: 0.6rem; }
+  .note {
+    background: var(--bone); color: var(--night); border-radius: 2px;
+    padding: 1.25rem 1.25rem 0.75rem; display: flex; flex-direction: column; gap: 0.9rem;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  }
+  .note p { max-width: 60ch; }
+  .note__rows { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .note__row {
+    display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center;
+    padding: 0.55rem 0; border-bottom: 1px solid var(--line);
+  }
+  .note__row dt { font-size: var(--fs-small); color: var(--muted); grid-column: 1; }
+  .note__row dd { grid-column: 1; font-weight: 600; overflow-wrap: anywhere; }
+  .note__change {
+    grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.25rem;
+    font-size: var(--fs-small); font-weight: 700; color: var(--red); text-decoration: underline; text-underline-offset: 3px;
+  }
+  .note__change:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .note__change--end { align-self: flex-start; padding: 0; }
+  .note__free { white-space: pre-line; font-style: italic; }
+
+  .bk__send { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.75rem; }
+  .bk__send .btn { justify-content: center; }
+  .btn--line { background: transparent; color: var(--bone); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bone) 40%, transparent); }
+  .btn--line:hover { background: color-mix(in srgb, var(--bone) 8%, transparent); }
+  .bk__copy {
+    min-height: 44px; font-weight: 600; color: var(--smoke); text-decoration: underline; text-underline-offset: 3px;
+    transition: color 0.2s var(--ease);
+  }
+  .bk__copy:hover { color: var(--bone); }
+  .bk__status { font-size: var(--fs-small); color: var(--bone); min-height: 1.5em; margin-top: 0.5rem; text-align: center; }
+  @media (min-width: 560px) {
+    .bk__send { flex-direction: row; flex-wrap: wrap; align-items: center; }
+    .bk__status { text-align: left; }
+  }
+
+  .bk__next { margin: 1.5rem 0 2rem; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 0.75rem; max-width: 46ch; }
+  .bk__next li::marker { color: var(--red); font-weight: 800; }
+  .bk__else { color: var(--smoke); font-size: var(--fs-small); margin-bottom: 1.25rem; }
+  .bk__link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; color: var(--bone); }
+  .bk__link:hover { color: var(--red); }
+  .bk__nojs { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+</style>
