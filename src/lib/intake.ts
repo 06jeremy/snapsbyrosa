@@ -368,4 +368,6 @@ export const PACKAGE_LINK: Record<string, string> = {
   weddingDay: '/book/weddings/?package=day',
   birthday: '/book/portraits/?purpose=birthday',
   content: '/book/brands/',
+  sporter: '/book/sport/',
+  event: '/book/events/',
 };

@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { getLocalImage } from '../lib/images.ts';
-import { PACKAGES, OFFERS, euro } from '../lib/contact.ts';
+import { PACKAGES, OFFERS, TRAVEL_LINE, euro } from '../lib/contact.ts';
 import { PACKAGE_LINK } from '../lib/intake.ts';
 
 // The two fixed-price packages. Their text lives in contact.ts (shared with the genre pages).
@@ -45,6 +45,7 @@ const wf = OFFERS.weddingFull;
       <h2 class="condensed offer__band-title">Weddings</h2>
       <p class="offer__band-text">{euro(wd.price)} until {wd.until} · {euro(wf.price)} for the full day until {wf.until}</p>
       <a class="offer__band-link" href="/work/weddings/#book">See both packages</a>
+      <p class="offer__band-note">{TRAVEL_LINE}</p>
     </div>
   </div>
 </section>
@@ -66,6 +67,7 @@ const wf = OFFERS.weddingFull;
     border-bottom: 1px solid currentColor; transition: color 0.3s var(--ease);
   }
   .offer__band-link:hover { color: var(--red); }
+  .offer__band-note { flex-basis: 100%; font-size: var(--fs-small); color: var(--bone); opacity: 0.85; }
   @media (max-width: 820px) {
     .offer { grid-template-columns: 1fr; }
     .offer__band-in { flex-direction: column; gap: 0.25rem; }
