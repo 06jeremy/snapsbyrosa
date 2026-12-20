@@ -16,7 +16,7 @@ export function getStaticPaths() {
 
 const { g } = Astro.props as { g: Genre };
 const pkg = g.offer ? PACKAGES[g.offer] : null;
-// A second package (monthly content on brands, the shorter day on weddings) gets its own card with its price and its own link.
+// A second package (the shorter day on weddings) gets its own card with its price and its own link.
 const alt = g.also ? PACKAGES[g.also] : null;
 const shots = g.photos.map((p, i) => {
   const src = workImage(g.slug, p.file);

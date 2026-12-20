@@ -20,7 +20,7 @@ export type Genre = {
   msg: string;
   offer?: 'birthday' | 'content' | 'weddingFull';
   // A second package shown beside the first on the genre page.
-  also?: 'retainer' | 'weddingDay';
+  also?: 'weddingDay';
   // Which client case leads the case section on the genre page (src/components/Cases.astro).
   cases?: 'csa' | 'favela';
   // A client's words in the booking block, verbatim, in place of the link to the home page video.
@@ -115,7 +115,6 @@ export const GENRES: Genre[] = [
     ask: 'A campaign or a launch? Send me the brief.',
     msg: 'Hi Jeremy, I’d like to book a content shoot for my brand.\nBrand: \nWhat I need: ',
     offer: 'content',
-    also: 'retainer',
     cases: 'favela',
     photos: [
       { file: '01.jpg', alt: 'Model in a streetwear tee leans on a railing by a lit escalator' },

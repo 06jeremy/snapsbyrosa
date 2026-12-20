@@ -33,16 +33,13 @@ export const OFFERS = {
     hours: 1,
     photos: 10,
     clips: 1,
+    deliveryWeeks: 1,   // all photos within this many weeks
   },
   content: {
     price: 400,
     photos: 15,
     clips: 3,
-  },
-  // Monthly content: one content shoot a month at a lower price per shoot, for at least three months.
-  retainer: {
-    price: 360,         // euro a month
-    minMonths: 3,
+    deliveryWeeks: 2,
   },
   // Weddings: normal prices from the rate card, final amounts (no VAT charged).
   weddingFull: { price: 1900, from: '9:00', until: 'midnight', hours: 13, photos: 250 }, // hours: shooting time, breaks excluded
@@ -53,13 +50,12 @@ export const OFFERS = {
 // How each package reads on the site (home page and its genre page).
 const b = OFFERS.birthday;
 const c = OFFERS.content;
-const r = OFFERS.retainer;
 const wf = OFFERS.weddingFull;
 const wd = OFFERS.weddingDay;
 const we = OFFERS.weddingEvening;
 const w = WEDDING_TERMS;
 const weddingDelivery = [`Sneak peek within ${w.sneakPeekHours} hours`, `Online gallery within ${w.galleryWeeks} weeks`];
-// `unit` follows the price on a card ("€360 a month"); `from` marks a starting price (foundation, 2026-12-20);
+// `unit` follows the price on a card ("€400 a shoot"); `from` marks a starting price (foundation, 2026-12-20);
 // `addon` is the line under a pair of cards.
 type Package = { title: string; cta: string; lines: string[]; price: number; from?: boolean; unit?: string; note: string; addon?: string; msg: string };
 export const PACKAGES: Record<string, Package> = {
@@ -70,6 +66,7 @@ export const PACKAGES: Record<string, Package> = {
       `${b.hours} hour of shooting`,
       `${b.photos} edited photos and a birthday reel`,
       `Sneak peek within ${TERMS.sneakPeekHours} hours`,
+      `All photos within ${b.deliveryWeeks} week`,
     ],
     price: b.price,
     from: true,
@@ -82,26 +79,13 @@ export const PACKAGES: Record<string, Package> = {
     lines: [
       'One shoot for your page or your business',
       `${c.photos} edited photos and ${c.clips} short clips`,
+      `All photos within ${c.deliveryWeeks} weeks`,
     ],
     price: c.price,
     from: true,
     unit: 'a shoot',
-    // Home page only; the brands page shows the monthly plan as its own card.
-    note: `Or €${r.price} a month for one shoot every month, minimum ${r.minMonths} months.`,
-    msg: 'Hi Jeremy, I’d like to book a content shoot.\nBrand: \nDate: ',
-  },
-  retainer: {
-    title: 'Monthly content',
-    cta: 'Start monthly content',
-    lines: [
-      'One content shoot every month',
-      `${c.photos} edited photos and ${c.clips} short clips each month`,
-      `Minimum ${r.minMonths} months`,
-    ],
-    price: r.price,
-    unit: 'a month',
     note: '',
-    msg: 'Hi Jeremy, I’d like to talk about monthly content shoots.\nBrand: ',
+    msg: 'Hi Jeremy, I’d like to book a content shoot.\nBrand: \nDate: ',
   },
   weddingFull: {
     title: 'Full day',
