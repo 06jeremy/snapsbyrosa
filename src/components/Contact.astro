@@ -33,6 +33,7 @@ const steps = [
         <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
         <li><a href={INSTAGRAM} target="_blank" rel="noopener" aria-label="Instagram @snapsbyrosa">Instagram</a></li>
       </ul>
+      <p class="contact__nl" lang="nl">Liever Nederlands? Stuur je bericht gerust in het Nederlands.</p>
     </div>
   </div>
 </section>
@@ -46,6 +47,7 @@ const steps = [
   .contact__alt { list-style: none; display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin-top: -0.75rem; }
   .contact__alt a { display: inline-block; padding-block: 0.7rem; border-bottom: 1px solid currentColor; }
   .contact__alt a:hover { color: var(--smoke); }
+  .contact__nl { font-size: var(--fs-small); color: color-mix(in srgb, var(--bone) 82%, transparent); margin-top: -1rem; }
 
   /* The process at a glance: one red line with four stations. On a phone the line runs down,
      so each step gets the full width; from tablet up it runs across in one row. */
