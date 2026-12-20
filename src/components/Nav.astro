@@ -64,7 +64,8 @@ const { light = false, href = '/book/', cta = true, work = true } = Astro.props 
   @media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
   /* The empty part of the bar lets taps through, so controls under it (the hero's pause button) work. */
   .nav:not(.is-bar), .nav:not(.is-bar) * { pointer-events: none; }
-  .nav a, .nav button { pointer-events: auto; }
+  /* Same weight as the rule above plus the element, so the links win and stay tappable. */
+  .nav:not(.is-bar) a, .nav:not(.is-bar) button { pointer-events: auto; }
   .nav--light { color: var(--ink); }
   .nav__in { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   .nav__links { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); }
