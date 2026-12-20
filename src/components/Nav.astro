@@ -16,10 +16,55 @@ const { light = false, msg, cta = true, work = true } = Astro.props as { light?:
   </div>
 </header>
 
+<script is:inline>
+  /* At the top the header sits as it always did. A little way down it turns into a slim bar with its own
+     background; further down it slides away, and any scroll up brings it back. Over the pinned phone hero
+     it stays as at the top, so it never covers the video's pause button. */
+  (function () {
+    var n = document.querySelector('.nav');
+    if (!n) return;
+    var last = scrollY, raf = 0;
+    function heroEnd() { var h = document.querySelector('.hero, .g-head'); return h ? h.offsetTop + h.offsetHeight : 0; }
+    function set() {
+      raf = 0;
+      var y = Math.max(0, scrollY), d = y - last;
+      var pinned = matchMedia('(max-width: 720px)').matches && document.querySelector('.hero__stage') && getComputedStyle(document.querySelector('.hero__stage')).position === 'sticky';
+      var end = heroEnd(), over = pinned && y + 56 < end;
+      var bar = y > 8 && !over;
+      n.classList.toggle('is-bar', bar);
+      var hold = (pinned ? end : 0) + innerHeight * 0.3;
+      if (!bar || y < hold) n.classList.remove('is-hidden');
+      else if (d > 4) n.classList.add('is-hidden');
+      else if (d < -4) n.classList.remove('is-hidden');
+      if (Math.abs(d) > 4 || !bar) last = y;
+    }
+    function ask() { if (!raf) raf = requestAnimationFrame(set); }
+    addEventListener('scroll', ask, { passive: true });
+    addEventListener('resize', ask);
+    set();
+  })();
+</script>
+
 <style>
-  .nav { position: absolute; inset: 0 0 auto 0; z-index: 20; padding-block: 1.25rem; color: var(--bone); }
+  .nav {
+    position: fixed; inset: 0 0 auto 0; z-index: 20; padding-block: 1.25rem; color: var(--bone);
+    transition: transform 0.35s var(--ease), padding 0.3s var(--ease), background-color 0.3s var(--ease);
+  }
+  /* The slim bar: 44 px tap targets plus 2 px either side, so it never takes more than 48 px of the screen. */
+  .nav.is-bar {
+    padding-block: 2px; background-color: rgba(23, 19, 15, 0.82);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--bone) 10%, transparent);
+  }
+  .nav--light.is-bar { background-color: color-mix(in srgb, var(--bone) 90%, transparent); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent); }
+  .nav.is-hidden { transform: translateY(-100%); }
+  .nav.is-hidden:focus-within { transform: none; }
+  /* In the bar booking runs through the floating button at the foot (StickyBook), so there are never two. */
+  .nav.is-bar .nav__cta { display: none; }
+  .nav.is-bar .nav__brand { font-size: var(--fs-small); }
+  @media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
   /* The empty part of the bar lets taps through, so controls under it (the hero's pause button) work. */
-  .nav, .nav * { pointer-events: none; }
+  .nav:not(.is-bar), .nav:not(.is-bar) * { pointer-events: none; }
   .nav a, .nav button { pointer-events: auto; }
   .nav--light { color: var(--ink); }
   .nav__in { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }

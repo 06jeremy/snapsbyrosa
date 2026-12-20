@@ -16,7 +16,7 @@ export type Genre = {
   role: string; // page title and search: "Wedding photographer"
   book: string; // heading of the booking block
   line: string;
-  ask: string;
+  ask: string; // with a package: the line before "Message me on WhatsApp" for anything else; without: the line under the booking heading
   msg: string;
   offer?: 'birthday' | 'content' | 'weddingFull';
   // A second package shown beside the first on the genre page.
@@ -37,8 +37,8 @@ export const GENRES: Genre[] = [
     book: 'Book your wedding.',
     title: 'Weddings',
     line: 'The ceremony, your portraits and the party.',
-    ask: 'Pick the full day or the day until 19:00. Only the ceremony, or a shorter day? Send me the plan and I’ll send you a quote.',
-    msg: 'Hi Jeremy, I’d like to book you for our wedding.\nDate: \nVenue: \nWhat you’d like covered: ',
+    ask: 'Only the ceremony, or a shorter day? Send me the plan for a quote.',
+    msg: 'Hi Jeremy, I’d like to book you for our wedding.\nDate: \nVenue: \nWhat we’d like covered: ',
     offer: 'weddingFull',
     also: 'weddingDay',
     fixedTimes: false,
@@ -72,7 +72,7 @@ export const GENRES: Genre[] = [
     book: 'Book a portrait session.',
     title: 'Portraits',
     line: 'Birthday shoots, profile photos and personal portraits.',
-    ask: 'For any other portrait, send me what you have in mind.',
+    ask: 'Another portrait? Tell me what you have in mind.',
     msg: 'Hi Jeremy, I’d like to book a portrait session.\nWhat I have in mind: \nDate: ',
     offer: 'birthday',
     photos: [
@@ -109,11 +109,11 @@ export const GENRES: Genre[] = [
   {
     slug: 'brands',
     role: 'Brand photographer',
-    book: 'Book a brand shoot.',
+    book: 'Book a content shoot.',
     title: 'Brands',
     line: 'Fashion, beauty and lifestyle, styled and shot for your brand.',
-    ask: 'One content shoot, or one every month. For a campaign or a launch, send me the brief.',
-    msg: 'Hi Jeremy, I’d like to book a content session for my brand.\nBrand: \nWhat I need: ',
+    ask: 'A campaign or a launch? Send me the brief.',
+    msg: 'Hi Jeremy, I’d like to book a content shoot for my brand.\nBrand: \nWhat I need: ',
     offer: 'content',
     also: 'retainer',
     cases: 'favela',

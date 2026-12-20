@@ -8,6 +8,9 @@
     2. Copy the Measurement ID — it looks like  G-XXXXXXXXXX.
     3. Paste it into GA_ID below and rebuild. Done.
 
+  BEFORE turning it on: rewrite the Privacy and Cookies sections in src/pages/legal.astro
+  (they now say the site sets no cookies and uses no analytics) and add Google as a processor.
+
   Until you add an ID, this component renders NOTHING — no banner, no scripts,
   no cookies. Nothing to consent to yet, so nothing shows.
 

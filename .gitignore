@@ -14,3 +14,14 @@ npm-debug.log*
 *.log
 .vscode/
 .idea/
+.jury/
+# internal working notes (kept on this computer only; the repo is public)
+.werkwijze/
+.impeccable/
+LOGBOEK.md
+CLAUDE.md
+PRODUCT.md
+DESIGN.md
+.claude/settings.json
+.claude/skills-nodig.json
+.claude/start.mjs

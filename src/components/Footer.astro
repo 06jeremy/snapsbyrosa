@@ -5,14 +5,15 @@ const { light = false } = Astro.props;
 <footer class={`footer${light ? ' footer--light' : ''}`}>
   <div class="container footer__in">
     <p>© {year} SNAPSBYROSA, The Hague</p>
-    <a href="/legal">Legal and privacy</a>
+    <a href="/legal/">FAQ, terms and privacy</a>
   </div>
 </footer>
 
 <style>
   .footer { background: var(--night); color: var(--smoke); padding-block: 1.5rem; font-size: var(--fs-small); }
   .footer--light { background: var(--bg); color: var(--muted); border-top: 1px solid var(--line); }
-  .footer__in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+  .footer__in { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; }
   .footer a { display: inline-block; padding-block: 0.8rem; }
-  .footer a:hover { color: var(--red); }
+  .footer a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.25em; transition: color 0.3s var(--ease), text-decoration-color 0.3s var(--ease); }
+  .footer a:hover { color: var(--red); text-decoration-color: currentColor; }
 </style>

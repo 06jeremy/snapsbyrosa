@@ -4,7 +4,7 @@ import fontUrl from '../assets/fonts/archivo-latin-wdth-normal.woff2?url';
 import Analytics from '../components/Analytics.astro';
 import { GENRES } from '../lib/work.ts';
 import { PACKAGES } from '../lib/contact.ts';
-const BUSINESS = 'Photographer in The Hague. Your story in photos and short clips, ready for Instagram: a launch, a match, a birthday, a wedding. Shot and edited by Jeremy Rosa.';
+const BUSINESS = 'Photo and video in The Hague: photos and short clips, ready to post, for a launch, a match, a birthday or a wedding. Shot and edited by Jeremy Rosa.';
 // `pageLd`: extra search data for one page (a genre page passes its gallery).
 const {
   title = 'SNAPSBYROSA — Photographer in The Hague',
@@ -13,6 +13,7 @@ const {
   theme = 'dark',
   pageLd = [],
   image,
+  noindex = false,
 } = Astro.props;
 const site = 'https://snapsbyrosa.com';
 const canonical = site + path;
@@ -66,7 +67,7 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': [business, ...pageL
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="author" content="SNAPSBYROSA" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content={noindex ? "noindex" : "index, follow, max-image-preview:large"} />
     <meta name="theme-color" content="#17130f" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -134,6 +135,30 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': [business, ...pageL
           img.style.viewTransitionName = NAME;
           settle(img);
           const off = () => { img.style.viewTransitionName = ''; }; e.viewTransition.finished.then(off, off);
+        });
+
+        // Akeela's film grows from the client strip on the home page into the frame at the top of
+        // the client-work page, and shrinks back on the way home. Only when it is on screen on
+        // both sides; a page restored from the back-forward cache drops its old name first.
+        const FILM = 'film', onWork = location.pathname === '/client-work/';
+        const film = () => document.querySelector('[data-film]');
+        const path = (u) => { try { return new URL(u).pathname; } catch { return ''; } };
+        const pair = (other) => (onWork ? other === '/' : other === '/client-work/');
+        addEventListener('pageshow', () => { const f = film(); if (f) f.style.viewTransitionName = ''; });
+        // Like the photo transition: a transition the browser drops must not surface as an error.
+        const quietly = (t) => { if (t) { t.ready.catch(() => {}); t.updateCallbackDone?.catch(() => {}); t.finished.catch(() => {}); } };
+        addEventListener('pageswap', (e) => {
+          const f = film();
+          quietly(e.viewTransition);
+          if (!e.viewTransition || still.matches || !f || !inView(f) || !pair(path(e.activation?.entry?.url))) return;
+          f.style.viewTransitionName = FILM;
+        });
+        addEventListener('pagereveal', (e) => {
+          const f = film();
+          quietly(e.viewTransition);
+          if (!e.viewTransition || still.matches || !f || !inView(f) || !pair(path(window.navigation?.activation?.from?.url))) return;
+          f.style.viewTransitionName = FILM;
+          const off = () => { f.style.viewTransitionName = ''; }; e.viewTransition.finished.then(off, off);
         });
 
         // Touch feel. iOS only applies press styles when a touch listener exists, and drops

@@ -9,7 +9,7 @@ const steps = [
   { t: 'Message me', d: `I reply within ${TERMS.replyHours} hours` },
   { t: 'Book', d: 'A deposit holds the date' },
   { t: 'Shoot', d: 'I direct every shot' },
-  { t: 'Receive', d: 'Sneak peek in 1 to 2 days' },
+  { t: 'Receive', d: 'Your edited photos, on the agreed date' },
 ];
 ---
 <section class="contact panel" id="contact" aria-labelledby="contact-title">
@@ -17,14 +17,7 @@ const steps = [
     <Image class="contact__photo" src={getLocalImage('14.jpg')} alt="" widths={[768, 1280, 1920]} sizes="100vw" format="webp" quality={68} loading="lazy" decoding="async" />
   </div>
   <div class="container contact__body">
-    <div class="contact__main">
-      <h2 id="contact-title" class="display lines contact__title">Book a session.</h2>
-      <p class="contact__cap">I take {TERMS.shootsPerWeek} shoots a week.</p>
-      <figure class="contact__quote">
-        <blockquote><p>“From the very first email that I received from Jeremy, just how detail-oriented he was, how professional his language was, I felt very comfortable booking him.”</p></blockquote>
-        <figcaption><strong>Akeela Martin</strong>, Public Relations Manager, Caribbean Shipping Association</figcaption>
-      </figure>
-    </div>
+    <h2 id="contact-title" class="display lines contact__title">Book a session.</h2>
     <div class="contact__plan">
       <ol class="steps" aria-label="How booking works">
         {steps.map((s, i) => (
@@ -37,8 +30,8 @@ const steps = [
       </ol>
       <a href={whatsapp()} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
       <ul class="contact__alt">
-        <li>Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
-        <li>Instagram <a href={INSTAGRAM} target="_blank" rel="noopener">@snapsbyrosa</a></li>
+        <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
+        <li><a href={INSTAGRAM} target="_blank" rel="noopener" aria-label="Instagram @snapsbyrosa">Instagram</a></li>
       </ul>
     </div>
   </div>
@@ -48,51 +41,53 @@ const steps = [
   .contact { min-height: 80svh; }
   .contact__body { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }
   .contact__title { font-size: var(--fs-h2); }
-  .contact__cap { font-size: var(--fs-lead); margin-top: -0.5rem; }
-  /* What a client felt at exactly this step, the first message, set beside the button that starts it. */
-  .contact__quote { max-width: 40rem; padding-left: 1.25rem; border-left: 2px solid var(--red); }
-  .contact__quote blockquote { font-size: var(--fs-body); line-height: 1.45; font-weight: 600; }
-  .contact__quote figcaption { margin-top: 0.6rem; font-size: var(--fs-small); line-height: 1.4; color: color-mix(in srgb, var(--bone) 78%, transparent); }
-  .contact__quote figcaption strong { color: var(--bone); font-weight: 600; }
-  .contact__alt { list-style: none; display: flex; flex-direction: column; gap: 0.25rem; }
+  /* The plan, then the action that starts it, then the other ways in. */
+  .contact__plan { display: flex; flex-direction: column; align-items: flex-start; gap: 1.75rem; width: 100%; }
+  .contact__alt { list-style: none; display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin-top: -0.75rem; }
   .contact__alt a { display: inline-block; padding-block: 0.7rem; border-bottom: 1px solid currentColor; }
   .contact__alt a:hover { color: var(--smoke); }
 
-  /* The process at a glance: one red line, four stations, one row at every width, at the moment of booking. */
+  /* The process at a glance: one red line with four stations. On a phone the line runs down,
+     so each step gets the full width; from tablet up it runs across in one row. */
   .steps {
     list-style: none;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem;
-    border-top: 2px solid var(--red);
+    display: grid; grid-template-columns: 1fr; gap: 1.1rem;
+    border-left: 2px solid var(--red); padding-left: 1.25rem;
   }
-  .steps li { position: relative; display: flex; flex-direction: column; gap: 0.1rem; padding-top: 0.9rem; }
+  .steps li { position: relative; display: flex; flex-direction: column; gap: 0.1rem; }
   .steps li::before {
-    content: ""; position: absolute; top: -7px; left: 0;
+    content: ""; position: absolute; top: 0.3rem; left: calc(-1.25rem - 7px);
     width: 12px; height: 12px; border-radius: 50%; background: var(--red);
   }
-  .steps__n { font-size: var(--fs-small); color: var(--smoke); font-variant-numeric: tabular-nums; }
+  .steps__n { font-size: var(--fs-small); font-weight: 700; color: var(--bone); font-variant-numeric: tabular-nums; }
   .steps strong { font-size: var(--fs-lead); font-weight: 800; font-stretch: 75%; line-height: 1.15; }
-  .steps__d { font-size: var(--fs-small); line-height: 1.3; }
-  .contact .steps { width: 100%; max-width: 900px; margin-top: 1rem; }
+  .steps__d { font-size: var(--fs-body); line-height: 1.35; }
+  .contact .steps { width: 100%; max-width: 900px; }
+
+  @media (min-width: 768px) {
+    .steps { grid-template-columns: repeat(4, 1fr); gap: 0.75rem; border-left: 0; padding-left: 0; border-top: 2px solid var(--red); }
+    .steps li { padding-top: 0.9rem; }
+    .steps li::before { top: -7px; left: 0; }
+    .steps__d { font-size: var(--fs-small); line-height: 1.3; }
+  }
+
+  /* Phone and tablet: the plan runs over most of the photo, so the shade turns dark from a third down. */
+  @media (max-width: 1023px) {
+    .contact::after { background: linear-gradient(180deg, rgba(23,19,15,0.35) 0%, rgba(23,19,15,0.6) 30%, rgba(23,19,15,0.9) 55%, rgba(23,19,15,0.94) 100%); }
+  }
 
   /* The photo's subject stands upright in a wide frame: the crop keeps his head in view. */
   .contact__photo { object-position: 50% 35%; }
 
-  /* Phone and tablet: one column, as before (the wrappers drop out of the layout): title, button,
-     other ways in, then the four stations. */
-  .contact__main, .contact__plan { display: contents; }
-  .contact .steps { order: 1; }
-  /* Desktop: the plan and the action in one block on the left, below the title: first the four stations,
-     then the button that starts them, then the other ways in, on a dark, blurred panel so the small type
-     reads on a calm ground. The rest of the width stays with the photo. */
+  /* Desktop: the plan and the action in one block on the left, below the title, on a dark, blurred
+     panel so the small type reads on a calm ground. The rest of the width stays with the photo. */
   @media (min-width: 1024px) {
-    .contact__main { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }
     .contact__plan {
-      display: flex; flex-direction: column; align-items: flex-start; gap: 1.75rem;
       width: min(100%, 40rem); margin-top: 0.5rem; padding: clamp(1.5rem, 2vw, 2.25rem); border-radius: 2px;
       background: rgba(23, 19, 15, 0.72); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     }
-    .contact .steps { order: 0; max-width: none; margin-top: 0.5rem; }
+    .contact .steps { max-width: none; margin-top: 0.5rem; }
     .contact__plan .steps__d { font-size: var(--fs-body); line-height: 1.4; color: color-mix(in srgb, var(--bone) 82%, transparent); }
-    .contact__plan .contact__alt { flex-direction: row; flex-wrap: wrap; gap: 0 2rem; margin-top: -0.75rem; }
+    .contact__plan .contact__alt { gap: 0 2rem; }
   }
 </style>

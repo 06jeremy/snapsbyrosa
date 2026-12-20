@@ -13,7 +13,6 @@ export const TERMS = {
   deliveryDays: 7,      // turnaround after the shoot
   depositPercent: 50,   // paid to hold the date
   sneakPeekHours: 24,   // first edited photos after the shoot
-  shootsPerWeek: 2,     // real capacity, shown as scarcity
   birthdayLeadWeeks: 2, // book at least this far before the birthday
 };
 
@@ -60,8 +59,9 @@ const wd = OFFERS.weddingDay;
 const we = OFFERS.weddingEvening;
 const w = WEDDING_TERMS;
 const weddingDelivery = [`Sneak peek within ${w.sneakPeekHours} hours`, `Online gallery within ${w.galleryWeeks} weeks`];
-// `unit` follows the price on a card ("€360 a month"); `addon` is the line under a pair of cards.
-type Package = { title: string; cta: string; lines: string[]; price: number; unit?: string; note: string; addon?: string; msg: string };
+// `unit` follows the price on a card ("€360 a month"); `from` marks a starting price (foundation, 2026-12-20);
+// `addon` is the line under a pair of cards.
+type Package = { title: string; cta: string; lines: string[]; price: number; from?: boolean; unit?: string; note: string; addon?: string; msg: string };
 export const PACKAGES: Record<string, Package> = {
   birthday: {
     title: 'The Birthday Hour',
@@ -72,6 +72,7 @@ export const PACKAGES: Record<string, Package> = {
       `Sneak peek within ${TERMS.sneakPeekHours} hours`,
     ],
     price: b.price,
+    from: true,
     note: `Book at least ${TERMS.birthdayLeadWeeks} weeks before your birthday. Dinner or party? Message me for a quote.`,
     msg: 'Hi Jeremy, I’d like to book The Birthday Hour.\nDate: \nPlace: ',
   },
@@ -83,7 +84,8 @@ export const PACKAGES: Record<string, Package> = {
       `${c.photos} edited photos and ${c.clips} short clips`,
     ],
     price: c.price,
-    unit: 'one shoot',
+    from: true,
+    unit: 'a shoot',
     // Home page only; the brands page shows the monthly plan as its own card.
     note: `Or €${r.price} a month for one shoot every month, minimum ${r.minMonths} months.`,
     msg: 'Hi Jeremy, I’d like to book a content shoot.\nBrand: \nDate: ',
@@ -111,7 +113,7 @@ export const PACKAGES: Record<string, Package> = {
     ],
     price: wf.price,
     note: '',
-    addon: `Evening reception after the day: ${euro(we.price)} for about ${we.hours} more hours and at least ${we.photos} more photos. A ${w.depositPercent}% deposit holds your date; the rest is due after the wedding.`,
+    addon: `Booked the day until ${wd.until} and want the evening reception too? Add it any time before the wedding for ${euro(we.price)}: about ${we.hours} more hours and at least ${we.photos} more photos. A ${w.depositPercent}% deposit holds your date; the rest is due after the wedding.`,
     msg: 'Hi Jeremy, I’d like to book the full wedding day.\nDate: \nVenue: ',
   },
   weddingDay: {

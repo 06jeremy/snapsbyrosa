@@ -1,0 +1,144 @@
+---
+// Akeela Martin's film: one real client video, in a 3:4 frame cut from the 9:16 source. Used in
+// the client strip on the home page and at the top of the client-work page; the frame carries
+// over between the two (view transition, see Layout.astro). It plays muted on its own once it is
+// in view (pausing outside it); a tap anywhere on it turns the sound on and starts it from the
+// beginning. The pause button meets WCAG 2.2.2 for moving content longer than five seconds.
+// Poster is a plain /public path: it feeds the <video poster> attribute directly.
+// One film per page: the script finds it with querySelector.
+const video = {
+  src: '/video/testimonial-akeela-720.mp4',
+  // Timed with whisper (large-v3-turbo) on the 58-second cut, checked against the full transcript.
+  captions: '/video/testimonial-akeela-en.vtt',
+  poster: '/img/testimonial-akeela-poster.jpg',
+  name: 'Akeela Martin',
+  role: 'Public Relations Manager, Caribbean Shipping Association',
+};
+---
+  <div class="film" data-film data-state="idle">
+    <video
+      class="film__video"
+      muted loop playsinline preload="none"
+      poster={video.poster}
+      data-src={video.src}
+      aria-label={`${video.name}, ${video.role}, on working with Jeremy`}
+    ><track kind="captions" src={video.captions} srclang="en" label="English" default /></video>
+    <button class="film__sound" type="button" aria-pressed="false">
+      <span class="film__pill">
+        <svg class="film__icon film__icon--off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l4 6M21 9l-4 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="film__icon film__icon--on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        <span class="film__label">Tap for sound</span>
+      </span>
+    </button>
+    <p class="film__cc" aria-hidden="true"><span></span></p>
+    <button class="film__pause" type="button" aria-label="Pause video">
+      <svg class="film__icon film__icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
+      <svg class="film__icon film__icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+    </button>
+  </div>
+
+<script is:inline>
+  (function () {
+    var box = document.querySelector('.film');
+    if (!box) return;
+    var v = box.querySelector('video'), sound = box.querySelector('.film__sound'), pause = box.querySelector('.film__pause');
+    var label = sound.querySelector('.film__label');
+    var c = navigator.connection || {};
+    var auto = !matchMedia('(prefers-reduced-motion: reduce)').matches && !c.saveData;
+    var heard = false, held = false, seen = false;
+    box.dataset.auto = auto ? 'on' : 'off';
+
+    function load() { if (!v.src) { v.src = v.dataset.src; v.load(); } }
+    function state() {
+      box.dataset.state = v.paused ? 'paused' : 'playing';
+      sound.setAttribute('aria-pressed', String(!v.muted));
+      label.textContent = v.muted ? (v.paused && !auto ? 'Play with sound' : 'Tap for sound') : 'Sound off';
+      pause.setAttribute('aria-label', v.paused ? 'Play video' : 'Pause video');
+    }
+    function go() { load(); var p = v.play(); if (p) p.catch(function () { auto = false; box.dataset.auto = 'off'; state(); }); }
+
+    ['play', 'pause', 'volumechange'].forEach(function (t) { v.addEventListener(t, state); });
+
+    // Captions in the page's own type, above the sound button: most people watch muted (opened from
+    // WhatsApp or Instagram, often in public), so the words have to be readable without sound.
+    var track = v.textTracks && v.textTracks[0], cc = box.querySelector('.film__cc span');
+    if (track && cc) {
+      track.mode = 'hidden';
+      track.addEventListener('cuechange', function () {
+        var cue = track.activeCues && track.activeCues[0];
+        cc.textContent = cue ? cue.text : '';
+      });
+    }
+
+    sound.addEventListener('click', function () {
+      if (v.muted) {
+        if (!heard) { heard = true; v.currentTime = 0; }
+        v.muted = false; held = false; go();
+      } else {
+        v.muted = true;
+      }
+      state();
+    });
+    pause.addEventListener('click', function () {
+      if (v.paused) { held = false; go(); } else { held = true; v.pause(); }
+    });
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { if (es[0].isIntersecting) load(); }, { rootMargin: '150px 0px' }).observe(box);
+      new IntersectionObserver(function (es) {
+        seen = es[0].isIntersecting;
+        if (seen && !held && (auto || !v.muted)) go();
+        else if (!seen && !v.paused) v.pause();
+      }, { threshold: 0.4 }).observe(box);
+    }
+    state();
+  })();
+</script>
+
+<style>
+  /* A small 3:4 portrait frame cut from the 9:16 film, zoomed out to show her shoulders and the
+     room. In the source her face sits at 62% across and her eyes at 40% down. At 115% of the
+     frame's width, shifted as far left as still fills the frame, her face lands just right of the
+     centre (56%) and her eyes on the upper third line. Centring her fully needs 132%, which is
+     tighter than Jeremy wants. */
+  .film { position: relative; width: 100%; aspect-ratio: 3 / 4; background: var(--night); border-radius: 2px; overflow: hidden; }
+  .film__video { position: absolute; left: -15%; top: -28%; width: 115%; max-width: none; height: auto; aspect-ratio: 9 / 16; object-fit: cover; }
+  .film__cc {
+    position: absolute; left: 0.875rem; right: 0.875rem; bottom: calc(0.875rem + 44px + 0.75rem);
+    text-align: center; pointer-events: none;
+    font-size: var(--fs-small); font-weight: 600; line-height: 1.55; color: #fff;
+  }
+  .film__cc span {
+    white-space: pre-line; padding: 0.1em 0.45em; border-radius: 2px;
+    background: rgba(23, 19, 15, 0.72); -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .film__cc span:empty { display: none; }
+
+  .film__sound { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0.875rem; --press: 1; }
+  .film__pill {
+    display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 1rem 0 0.8rem;
+    border-radius: 999px; background: rgba(23, 19, 15, 0.62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    font-size: var(--fs-small); font-weight: 600; color: #fff;
+    transition: transform 0.35s var(--ease-out), background 0.3s var(--ease-out);
+  }
+  .film__sound.is-pressed .film__pill { transform: scale(0.94); transition-duration: 0.12s; }
+  .film__sound:hover .film__pill, .film__pause:hover { background: rgba(242, 236, 226, 0.24); }
+  .film__sound:focus-visible { outline: none; }
+  .film__sound:focus-visible .film__pill { outline: 2px solid var(--bone); outline-offset: 3px; }
+
+  .film__pause {
+    position: absolute; top: 0.625rem; right: 0.625rem; width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center; color: #fff;
+    background: rgba(23, 19, 15, 0.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    --press: 0.9; transition: background 0.3s var(--ease-out);
+  }
+  /* No autoplay (reduced motion, data saver): the pill sits in the middle as the play button. */
+  .film[data-auto="off"][data-state="paused"] .film__sound { align-items: center; justify-content: center; }
+  .film__icon { width: 20px; height: 20px; }
+  .film__pause .film__icon { grid-area: 1 / 1; }
+  .film__icon--on, .film__icon--play { display: none; }
+  .film__sound[aria-pressed="true"] .film__icon--off { display: none; }
+  .film__sound[aria-pressed="true"] .film__icon--on { display: block; }
+  .film[data-state="paused"] .film__icon--pause, .film[data-state="idle"] .film__icon--pause { display: none; }
+  .film[data-state="paused"] .film__icon--play, .film[data-state="idle"] .film__icon--play { display: block; }
+</style>

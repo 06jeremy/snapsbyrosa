@@ -1,190 +1,91 @@
 ---
-import { Image } from 'astro:assets';
-import face from '../assets/img/akeela-face.jpg';
-// One real client video, straight after the hero. It plays muted on its own once it is in
-// view (pausing outside it); a tap anywhere on it turns the sound on and starts it from the
-// beginning. The pause button meets WCAG 2.2.2 for moving content longer than five seconds.
-// Poster is a plain /public path: it feeds the <video poster> attribute directly.
-const video = {
-  src: '/video/testimonial-akeela-720.mp4',
-  // Timed with whisper (large-v3-turbo) on the 58-second cut, checked against the full transcript.
-  captions: '/video/testimonial-akeela-en.vtt',
-  poster: '/img/testimonial-akeela-poster.jpg',
+// The client strip, straight after the hero: Akeela Martin's film, her words with who she is and
+// what she is talking about, and a way on to the client work itself. Her quote is verbatim from
+// the foundation (Besluit 10). The other clients' voices live on the client-work page.
+import Film from './Film.astro';
+const akeela = {
   name: 'Akeela Martin',
   role: 'Public Relations Manager, Caribbean Shipping Association',
   quote: 'Jeremy superseded my expectation from the very first clip.',
+  job: 'On my live coverage of the Caribbean Shipping Executives Conference 2026 in Curaçao: Instagram stories during the event, then carousels and short clips.',
 };
-// Real clients, confirmed by Jeremy on 18 December 2026 (foundation, Besluitlog). CSA is already in the caption above.
-const clients = ['CINEX', 'MEO', 'Government of Curaçao', 'Favela Street', 'Youmeet'];
 ---
 <section class="proof panel" id="proof" aria-labelledby="proof-title">
   <div class="container proof__in">
-    <div class="proof__text">
-      <div class="proof__head">
-        <Image class="proof__face" src={face} alt={`${video.name} in the client video`} widths={[96, 192]} sizes="(min-width: 900px) 6rem, 3.2rem" format="webp" quality={70} loading="eager" />
-        <h2 id="proof-title" class="display lines proof__title">What clients say</h2>
-      </div>
-      <div class="proof__foot">
-        <figure>
-          <blockquote class="proof__quote"><p>“{video.quote}”</p></blockquote>
-          <figcaption class="proof__who"><strong>{video.name}</strong>, {video.role}</figcaption>
-        </figure>
-        <p class="proof__clients">Also worked with {clients.join(', ').replace(/, ([^,]+)$/, ' and $1')}.</p>
-      </div>
-    </div>
-    <div class="proof__media" data-state="idle">
-      <video
-        class="proof__video"
-        muted loop playsinline preload="none"
-        poster={video.poster}
-        data-src={video.src}
-        aria-label={`${video.name}, ${video.role}, on working with Jeremy`}
-      ><track kind="captions" src={video.captions} srclang="en" label="English" default /></video>
-      <button class="proof__sound" type="button" aria-pressed="false">
-        <span class="proof__pill">
-          <svg class="proof__icon proof__icon--off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l4 6M21 9l-4 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <svg class="proof__icon proof__icon--on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-          <span class="proof__label">Tap for sound</span>
-        </span>
-      </button>
-      <p class="proof__cc" aria-hidden="true"><span></span></p>
-      <button class="proof__pause" type="button" aria-label="Pause video">
-        <svg class="proof__icon proof__icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
-        <svg class="proof__icon proof__icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
-      </button>
-    </div>
+    <h2 id="proof-title" class="visually-hidden">What clients say</h2>
+    <div class="proof__media"><Film /></div>
+    <figure class="proof__text">
+      <blockquote class="display proof__quote"><p>“{akeela.quote}”</p></blockquote>
+      <figcaption class="proof__who">
+        <strong>{akeela.name}</strong>
+        <span>{akeela.role}</span>
+        <span class="proof__job">{akeela.job}</span>
+      </figcaption>
+    </figure>
+    <a class="proof__more" href="/client-work/" data-film-link>
+      <span class="proof__more-label"><span>See the client work</span></span>
+      <span class="proof__more-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </a>
   </div>
 </section>
 
-<script is:inline>
-  (function () {
-    var box = document.querySelector('.proof__media');
-    if (!box) return;
-    var v = box.querySelector('video'), sound = box.querySelector('.proof__sound'), pause = box.querySelector('.proof__pause');
-    var label = sound.querySelector('.proof__label');
-    var c = navigator.connection || {};
-    var auto = !matchMedia('(prefers-reduced-motion: reduce)').matches && !c.saveData;
-    var heard = false, held = false, seen = false;
-    box.dataset.auto = auto ? 'on' : 'off';
-
-    function load() { if (!v.src) { v.src = v.dataset.src; v.load(); } }
-    function state() {
-      box.dataset.state = v.paused ? 'paused' : 'playing';
-      sound.setAttribute('aria-pressed', String(!v.muted));
-      label.textContent = v.muted ? (v.paused && !auto ? 'Play with sound' : 'Tap for sound') : 'Sound off';
-      pause.setAttribute('aria-label', v.paused ? 'Play video' : 'Pause video');
-    }
-    function go() { load(); var p = v.play(); if (p) p.catch(function () { auto = false; box.dataset.auto = 'off'; state(); }); }
-
-    ['play', 'pause', 'volumechange'].forEach(function (t) { v.addEventListener(t, state); });
-
-    // Captions in the page's own type, above the sound button: most people watch muted (opened from
-    // WhatsApp or Instagram, often in public), so the words have to be readable without sound.
-    var track = v.textTracks && v.textTracks[0], cc = box.querySelector('.proof__cc span');
-    if (track && cc) {
-      track.mode = 'hidden';
-      track.addEventListener('cuechange', function () {
-        var cue = track.activeCues && track.activeCues[0];
-        cc.textContent = cue ? cue.text : '';
-      });
-    }
-
-    sound.addEventListener('click', function () {
-      if (v.muted) {
-        if (!heard) { heard = true; v.currentTime = 0; }
-        v.muted = false; held = false; go();
-      } else {
-        v.muted = true;
-      }
-      state();
-    });
-    pause.addEventListener('click', function () {
-      if (v.paused) { held = false; go(); } else { held = true; v.pause(); }
-    });
-
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) { if (es[0].isIntersecting) load(); }, { rootMargin: '150px 0px' }).observe(box);
-      new IntersectionObserver(function (es) {
-        seen = es[0].isIntersecting;
-        if (seen && !held && (auto || !v.muted)) go();
-        else if (!seen && !v.paused) v.pause();
-      }, { threshold: 0.4 }).observe(box);
-    }
-    state();
-  })();
-</script>
-
 <style>
   .proof::after { display: none; }
-  /* Starts at the top, so the title is what peeks into the first screen. */
-  .proof { background: var(--night); margin-top: calc(-1 * var(--peek)); justify-content: flex-start; min-height: 0; padding-top: clamp(2.5rem, 6vh, 4rem); padding-bottom: clamp(4rem, 10vh, 7rem); }
-  /* Desktop: the video at about four fifths of the screen height, right on the gutter; the text
-     column beside it shares its top and bottom edge (title at the top, who speaks at the foot). */
-  .proof__in { display: grid; grid-template-columns: 1fr auto; gap: clamp(2rem, 6vw, 6rem); align-items: stretch; }
-  .proof__text { display: flex; flex-direction: column; justify-content: space-between; }
-  /* Same size as the other section headings (Work, Contact), below the page's H1. */
-  .proof__title { font-size: var(--fs-h2); }
-  .proof__foot { margin-top: 1.5rem; }
-  .proof__quote { font-size: var(--fs-h3); font-weight: 700; line-height: 1.15; max-width: 22ch; text-wrap: balance; }
-  .proof__who { margin-top: 1rem; font-size: var(--fs-body); color: var(--smoke); }
-  .proof__who strong { color: var(--bone); font-weight: 600; }
-  .proof__clients { margin-top: 1.25rem; max-width: 46ch; font-size: var(--fs-small); line-height: 1.45; color: var(--smoke); text-wrap: pretty; }
-  /* A face in the strip that peeks into the first screen: people look at people before headings. */
-  .proof__head { display: flex; align-items: center; gap: clamp(0.875rem, 2.5vw, 1.5rem); }
-  .proof__face { flex: none; width: clamp(3.2rem, 7vw, 6rem); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
-  /* Wide screens: the film right on the gutter, the text column directly beside it: the heading at
-     the top, the quote and who speaks at the foot, on a hairline level with the bottom of the film. */
-  @media (min-width: 1024px) {
-    .proof__in { grid-template-columns: minmax(0, 1fr) auto; gap: clamp(2.5rem, 4vw, 5rem); }
-    .proof__foot { margin: 0; }
-    .proof__who { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid color-mix(in srgb, var(--bone) 22%, transparent); }
-    .proof__head { align-items: flex-start; }
-  }
+  /* Starts at the top, so the client's own words are what peeks into the first screen. One step
+     lighter than the night around it (the tone behind the photo tiles), with a hairline on both
+     edges, so the strip reads as one block between the hero and Work without a jump in brightness. */
+  .proof { background: #221c17; border-block: 1px solid color-mix(in srgb, var(--bone) 22%, transparent); margin-top: calc(-1 * var(--peek)); justify-content: flex-start; min-height: 0; padding-block: clamp(2.5rem, 6vh, 4rem); }
 
-  .proof__media { position: relative; height: min(80svh, 54rem, 80vw); width: auto; aspect-ratio: 9 / 16; background: var(--night); border-radius: 2px; overflow: hidden; }
-  .proof__video { width: 100%; height: 100%; object-fit: cover; }
-  .proof__cc {
-    position: absolute; left: 0.875rem; right: 0.875rem; bottom: calc(0.875rem + 44px + 0.75rem);
-    text-align: center; pointer-events: none;
-    font-size: var(--fs-small); font-weight: 600; line-height: 1.55; color: #fff;
+  /* Wide screens: film on the left, her words beside it as one block (quote, then who she is, then
+     what she means), and the way on to the client work on the right edge. */
+  .proof__in {
+    display: grid; align-items: center; column-gap: clamp(2.5rem, 4vw, 4.5rem);
+    grid-template-columns: 18rem minmax(0, 44rem) minmax(14rem, 1fr);
+    grid-template-areas: "media text more";
   }
-  .proof__cc span {
-    white-space: pre-line; padding: 0.1em 0.45em; border-radius: 2px;
-    background: rgba(23, 19, 15, 0.72); -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  }
-  .proof__cc span:empty { display: none; }
+  .proof__media { grid-area: media; }
+  .proof__text { grid-area: text; margin: 0; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+  .proof__quote { margin: 0; font-size: clamp(2.25rem, 0.9rem + 2.6vw, 3.75rem); color: var(--bone); }
+  .proof__quote p { margin: 0; }
+  .proof__who { display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--fs-body); line-height: 1.45; color: var(--smoke); }
+  .proof__who strong { color: var(--bone); font-weight: 700; }
+  .proof__job { margin-top: 0.6rem; color: var(--bone); max-width: 52ch; }
 
-  .proof__sound { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0.875rem; --press: 1; }
-  .proof__pill {
-    display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 1rem 0 0.8rem;
-    border-radius: 999px; background: rgba(23, 19, 15, 0.62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-    font-size: var(--fs-small); font-weight: 600; color: #fff;
-    transition: transform 0.6s var(--spring), background 0.3s var(--ease);
+  /* The way on: a pill with the words and a round arrow, always readable; on hover or focus it fills
+     and the arrow nudges forward. */
+  .proof__more {
+    grid-area: more; justify-self: end; display: inline-flex; align-items: center; min-height: 4rem;
+    border: 1px solid color-mix(in srgb, var(--bone) 45%, transparent); border-radius: 999px; color: var(--bone);
+    font-size: var(--fs-small); font-weight: 600; white-space: nowrap; --press: 0.96;
+    transition: background-color 0.45s var(--ease-out), color 0.45s var(--ease-out), border-color 0.45s var(--ease-out);
   }
-  .proof__sound.is-pressed .proof__pill { transform: scale(0.94); transition-duration: 0.12s; }
-  .proof__sound:hover .proof__pill { background: rgba(23, 19, 15, 0.8); }
-  .proof__sound:focus-visible { outline: none; }
-  .proof__sound:focus-visible .proof__pill { outline: 2px solid var(--bone); outline-offset: 3px; }
+  .proof__more-label { display: grid; grid-template-columns: 1fr; transition: grid-template-columns 0.55s var(--ease-out); }
+  .proof__more-label > span { min-width: 0; overflow: hidden; padding-left: 1.5rem; transition: opacity 0.35s var(--ease-out), padding-left 0.55s var(--ease-out); }
+  .proof__more-icon { display: grid; place-items: center; width: calc(4rem - 2px); height: calc(4rem - 2px); flex: none; }
+  .proof__more-icon svg { width: 22px; height: 22px; transition: transform 0.45s var(--ease-out); }
+  .proof__more:hover, .proof__more:focus-visible { background-color: var(--bone); border-color: var(--bone); color: var(--night); }
+  .proof__more:hover .proof__more-icon svg, .proof__more:focus-visible .proof__more-icon svg { transform: translateX(3px); }
+  .proof__more:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
 
-  .proof__pause {
-    position: absolute; top: 0.625rem; right: 0.625rem; width: 44px; height: 44px; border-radius: 50%;
-    display: grid; place-items: center; color: #fff;
-    background: rgba(23, 19, 15, 0.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-    --press: 0.9;
+  /* Laptop and tablet: film on the left, words and the way on stacked beside it, the pair centred on the film. */
+  @media (max-width: 1279px) {
+    .proof__in {
+      grid-template-columns: clamp(14rem, 30vw, 18rem) minmax(0, 1fr);
+      grid-template-rows: 1fr auto auto 1fr;
+      grid-template-areas: "media ." "media text" "media more" "media .";
+    }
+    .proof__more { justify-self: start; margin-top: 2rem; }
   }
-  /* No autoplay (reduced motion, data saver): the pill sits in the middle as the play button. */
-  .proof__media[data-auto="off"][data-state="paused"] .proof__sound { align-items: center; justify-content: center; }
-  .proof__icon { width: 20px; height: 20px; }
-  .proof__pause .proof__icon { grid-area: 1 / 1; }
-  .proof__icon--on, .proof__icon--play { display: none; }
-  .proof__sound[aria-pressed="true"] .proof__icon--off { display: none; }
-  .proof__sound[aria-pressed="true"] .proof__icon--on { display: block; }
-  .proof__media[data-state="paused"] .proof__icon--pause, .proof__media[data-state="idle"] .proof__icon--pause { display: none; }
-  .proof__media[data-state="paused"] .proof__icon--play, .proof__media[data-state="idle"] .proof__icon--play { display: block; }
-
+  /* Phone: one column. Her words first (they are what peeks under the hero), then the film, then
+     the way on across the full width, words left and arrow right. */
   @media (max-width: 720px) {
-    .proof__in { grid-template-columns: 1fr; gap: 1.75rem; }
-    /* Fits whole between the top of the screen and the booking bar, with no strip of page left over. */
-    .proof__media { width: auto; height: min(calc(100svh - 9.5rem), calc((100vw - 2 * var(--gutter, 1.25rem)) * 16 / 9)); max-width: 100%; justify-self: center; }
+    .proof__in { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "text" "media" "more"; row-gap: 1.75rem; }
+    .proof__media { width: min(100%, 22rem); }
+    .proof__more { justify-self: stretch; justify-content: space-between; margin-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .proof__more, .proof__more-label, .proof__more-label > span, .proof__more-icon svg { transition: none; }
   }
 </style>

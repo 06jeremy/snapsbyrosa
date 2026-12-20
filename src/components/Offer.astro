@@ -69,5 +69,7 @@ const wf = OFFERS.weddingFull;
     .offer { grid-template-columns: 1fr; }
     .offer__band-in { flex-direction: column; gap: 0.25rem; }
     .offer__panel { min-height: 80svh; }
+    /* The text block takes the lower half of a narrow panel: a darker shade behind it keeps it readable over light clothes. */
+    .offer__panel::after { background: linear-gradient(180deg, rgba(23,19,15,0.3) 0%, rgba(23,19,15,0.15) 25%, rgba(23,19,15,0.8) 52%, rgba(23,19,15,0.93) 100%); }
   }
 </style>

@@ -1,18 +1,24 @@
 ---
-// Two recent client jobs, shown on the events and brands pages right before the booking block:
+// Recent client jobs. On the events and brands pages they sit right before the booking block; on the
+// client-work page (`page`) they are the page itself, each with its own anchor, and the first job
+// can carry a lead (Akeela Martin's film) through the `lead` slot. Per job:
 // who it was for, what was made, what came of it, and three short silent clips of the work.
 // Facts: Fundamenten\SNAPSBYROSA (Besluit 10, Referenties). Never a price, and no names of
 // minors or schools. Clips: four-second silent cuts from the delivered work, 540x960, in /video/cases/.
 // The cuts already contain fast edits, so the three play one after another, never together:
 // one moving image on the page gives the eye one focus.
 type Clip = { src: string; label: string };
+type Quote = { text: string; name: string; role: string };
 type Case = {
   id: 'csa' | 'favela';
+  anchor: string;
   client: string;
   title: string;
   when: string;
   did: string;
-  quote?: { text: string; name: string; role: string };
+  quote?: Quote;
+  // Further client voices on the same job, shown on the client-work page only.
+  more?: Quote[];
   result?: string;
   clips: Clip[];
 };
@@ -21,15 +27,21 @@ const v = (n: string) => `/video/cases/${n}`;
 const CASES: Case[] = [
   {
     id: 'csa',
+    anchor: 'csec',
     client: 'Caribbean Shipping Association',
     title: 'Caribbean Shipping Executives Conference',
     when: 'Curaçao, May 2026',
-    did: 'Three conference days covered live: real-time social media, interviews, photography, video and a daily highlight.',
+    did: 'Three conference days: stories posted live, interviews on site, and a highlight video every evening.',
     quote: {
       text: 'Persons who did not attend the event said that they looked at our social media content throughout the event and were experiencing FOMO.',
       name: 'Akeela Martin',
       role: 'Public Relations Manager, Caribbean Shipping Association',
     },
+    more: [{
+      text: 'The real-time social media coverage, interviews, photography, video content, and daily highlights significantly enhanced the visibility and engagement of the event.',
+      name: 'Milaika Capella-Ras',
+      role: 'General Manager, Caribbean Shipping Association',
+    }],
     clips: [
       { src: v('placeholder-1'), label: 'Opening reel' },
       { src: v('placeholder-2'), label: 'Arrivals' },
@@ -38,6 +50,7 @@ const CASES: Case[] = [
   },
   {
     id: 'favela',
+    anchor: 'favela-street',
     client: 'Favela Street Kòrsou',
     title: 'Time4Shine finals and a jersey launch',
     when: 'Curaçao, June 2026',
@@ -51,16 +64,19 @@ const CASES: Case[] = [
   },
 ];
 
-const { first = 'csa' } = Astro.props as { first?: Case['id'] };
+const { first = 'csa', page = false } = Astro.props as { first?: Case['id']; page?: boolean };
+const H = page ? 'h2' : 'h3';
+const lead = page && Astro.slots.has('lead');
 const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 1 : 0));
 ---
-<section class="container cases" aria-labelledby="cases-title">
-  <h2 id="cases-title" class="display lines cases__title">Client work</h2>
+<section class:list={["container cases", { "cases--page": page }]} aria-labelledby={page ? undefined : "cases-title"} aria-label={page ? "Client work" : undefined}>
+  {!page && <h2 id="cases-title" class="display lines cases__title">Client work</h2>}
   {cases.map((c) => (
-    <article class="case" aria-labelledby={`case-${c.id}`}>
+    <article class:list={["case", { "case--lead": lead && c === cases[0] }]} id={page ? c.anchor : undefined} aria-labelledby={`case-${c.id}`}>
+      {lead && c === cases[0] && <div class="case__lead"><slot name="lead" /></div>}
       <div class="case__text reveal">
         <p class="case__client">{c.client}</p>
-        <h3 id={`case-${c.id}`} class="condensed case__name">{c.title}</h3>
+        <H id={`case-${c.id}`} class="condensed case__name">{c.title}</H>
         <p class="case__when">{c.when}</p>
         <p class="case__did">{c.did}</p>
         {c.quote && (
@@ -69,6 +85,12 @@ const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 
             <figcaption><strong>{c.quote.name}</strong>, {c.quote.role}</figcaption>
           </figure>
         )}
+        {page && c.more?.map((q) => (
+          <figure class="case__quote">
+            <blockquote><p>“{q.text}”</p></blockquote>
+            <figcaption><strong>{q.name}</strong>, {q.role}</figcaption>
+          </figure>
+        ))}
         {c.result && <p class="case__result">{c.result}</p>}
       </div>
       <ul class="case__clips">
@@ -188,6 +210,15 @@ const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 
   .case__quote figcaption strong { color: var(--bone); font-weight: 600; }
   .case__result { margin-top: 2rem; padding-left: 1.25rem; border-left: 2px solid var(--red); font-size: var(--fs-body); line-height: 1.5; max-width: 46ch; }
 
+  /* Client-work page: the first job opens with the film on the left and its story beside it; the
+     clips run underneath across the width. The anchor lands with room for the menu above. */
+  .cases--page { margin-top: 0; }
+  .cases--page .case { scroll-margin-top: 5rem; }
+  .case--lead { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "lead text" "clips clips"; }
+  .case--lead .case__lead { grid-area: lead; width: clamp(16rem, 26vw, 24rem); }
+  .case--lead .case__text { grid-area: text; }
+  .case--lead .case__clips { grid-area: clips; }
+
   .case__clips { list-style: none; display: grid; grid-template-columns: repeat(3, auto); gap: 0.5rem; }
   .case__clips li { display: flex; flex-direction: column; gap: 0.5rem; }
   .clip { position: relative; display: block; height: min(56svh, 30rem); aspect-ratio: 9 / 16; background: #221c17; border-radius: 2px; overflow: hidden; --press: 0.97; }
@@ -206,6 +237,8 @@ const cases = [...CASES].sort((a, b) => (a.id === first ? -1 : b.id === first ? 
 
   @media (max-width: 1023px) {
     .case { grid-template-columns: 1fr; }
+    .case--lead { grid-template-areas: "lead" "text" "clips"; }
+    .case--lead .case__lead { width: min(100%, 22rem); }
     /* Three in a row across the full width on a phone or tablet. */
     .case__clips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .clip { height: auto; width: 100%; }

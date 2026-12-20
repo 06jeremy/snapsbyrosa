@@ -1,0 +1,35 @@
+---
+// Page not found: GitHub Pages serves dist/404.html for any address that does not exist.
+// One line, the five genres and the booking button, so a dead link still leads somewhere.
+import Layout from '../layouts/Layout.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { GENRES } from '../lib/work.ts';
+import { whatsapp } from '../lib/contact.ts';
+---
+<Layout title="Page not found — SNAPSBYROSA" description="This page doesn’t exist. See the work by genre or book on WhatsApp." path="/404/" noindex>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <Nav cta={false} />
+  <main id="main" class="container nf">
+    <h1 class="display nf__title">This page isn’t here.</h1>
+    <p class="nf__line">The link may be old. Pick a genre or book directly.</p>
+    <ul class="nf__genres">
+      {GENRES.map((g) => (
+        <li><a href={`/work/${g.slug}/`}>{g.title}<span class="nf__arrow" aria-hidden="true">→</span></a></li>
+      ))}
+    </ul>
+    <a href={whatsapp()} class="btn" target="_blank" rel="noopener">Book on WhatsApp</a>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .nf { min-height: 80svh; padding-top: clamp(7rem, 16vh, 11rem); padding-bottom: clamp(4rem, 10vh, 6rem); display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .nf__title { font-size: var(--fs-h1); }
+  .nf__line { font-size: var(--fs-lead); color: var(--smoke); max-width: 40ch; }
+  .nf__genres { list-style: none; padding: 0; margin: 0.5rem 0 1.5rem; display: flex; flex-wrap: wrap; gap: 0 2rem; }
+  .nf__genres a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-size: var(--fs-h3); font-weight: 800; font-stretch: 62%; text-transform: uppercase; transition: color 0.3s var(--ease); }
+  .nf__arrow { display: inline-block; transition: transform 0.3s var(--ease); }
+  .nf__genres a:hover { color: var(--red); }
+  .nf__genres a:hover .nf__arrow { transform: translateX(6px); }
+</style>
