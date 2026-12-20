@@ -1,19 +1,57 @@
 ---
+import { GENRES } from '../lib/work';
+import { EMAIL, INSTAGRAM, WHATSAPP_NUMBER } from '../lib/contact';
 const year = new Date().getFullYear();
-const { light = false } = Astro.props;
+// book: the page's own intake, so a genre page books that genre.
+const { light = false, book = '/book/' } = Astro.props;
+// Same order as the home page and the menu.
+const ORDER = ['weddings', 'sport', 'portraits', 'events', 'brands'];
+const genres = ORDER.map((s) => GENRES.find((g) => g.slug === s)!).filter(Boolean);
 ---
 <footer class={`footer${light ? ' footer--light' : ''}`}>
-  <div class="container footer__in">
-    <p>© {year} SNAPSBYROSA, The Hague</p>
-    <a href="/legal/">FAQ, terms and privacy</a>
+  <div class="container">
+    <nav class="footer__nav" aria-label="Footer">
+      <div>
+        <p class="footer__head">Work</p>
+        <ul>
+          {genres.map((g) => <li><a href={`/work/${g.slug}/`}>{g.title}</a></li>)}
+          <li><a href="/client-work/">Client work</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__head">Contact</p>
+        <ul>
+          <li><a href={book}>Book a shoot</a></li>
+          <li><a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a href={INSTAGRAM} target="_blank" rel="noopener">Instagram</a></li>
+          <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="footer__base">
+      <p>© {year} SNAPSBYROSA, The Hague</p>
+      <a href="/legal/">FAQ, terms and privacy</a>
+    </div>
   </div>
 </footer>
 
 <style>
-  .footer { background: var(--night); color: var(--smoke); padding-block: 1.5rem; font-size: var(--fs-small); }
+  .footer { background: var(--night); color: var(--smoke); padding-block: clamp(2.5rem, 6vw, 4rem) 1rem; font-size: var(--fs-small); }
   .footer--light { background: var(--bg); color: var(--muted); border-top: 1px solid var(--line); }
-  .footer__in { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; }
-  .footer a { display: inline-block; padding-block: 0.8rem; }
+  .footer__nav { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 0 clamp(2.5rem, 10vw, 8rem); }
+  .footer__head { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.75rem; margin: 0 0 0.25rem; opacity: 0.7; }
+  .footer ul { list-style: none; margin: 0; padding: 0; }
+  .footer__nav a { color: var(--bone); }
+  .footer--light .footer__nav a { color: var(--ink); }
+  /* Every link is a full 44 px row, so a thumb hits it. */
+  .footer a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
   .footer a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.25em; transition: color 0.3s var(--ease), text-decoration-color 0.3s var(--ease); }
-  .footer a:hover { color: var(--red); text-decoration-color: currentColor; }
+  @media (hover: hover) { .footer a:hover { color: var(--red); text-decoration-color: currentColor; } }
+  .footer__base {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem;
+    margin-top: clamp(2rem, 5vw, 3rem); padding-top: 0.5rem;
+    border-top: 1px solid color-mix(in srgb, var(--smoke) 25%, transparent);
+  }
+  .footer--light .footer__base { border-top-color: var(--line); }
+  .footer__base p { margin: 0; }
 </style>

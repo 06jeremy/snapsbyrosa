@@ -141,7 +141,7 @@ const TALL = '(orientation: portrait) and (max-width: 900px)';
   .hero__slides.is-live.is-paused .hero__slide img { animation-play-state: paused; }
   /* The slideshow runs longer than five seconds, so it gets a pause button (WCAG 2.2.2). */
   .hero__pause {
-    position: absolute; z-index: 2; top: clamp(1rem, 3vh, 1.75rem); right: clamp(1rem, 5vw, 4.5rem);
+    position: absolute; z-index: 2; top: calc(1.25rem + 44px + 0.75rem); right: clamp(1rem, 5vw, 4.5rem); /* just under the header, clear of its Menu button */
     width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff;
     background: rgba(23, 19, 15, 0.45); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); --press: 0.9;
   }

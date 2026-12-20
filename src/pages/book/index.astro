@@ -29,9 +29,11 @@ const rows = INTAKES.map((i) => GENRES.find((g) => g.slug === i.slug)!).filter(B
         </li>
       ))}
     </ul>
-    <p class="bk__else">
-      Something else? <a href={whatsapp()} target="_blank" rel="noopener">Message me on WhatsApp</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
-    </p>
+    <div class="bk__else">
+      <p class="bk__else-q">Something else?</p>
+      <a class="bk__alt" href={whatsapp()} target="_blank" rel="noopener">Message me on WhatsApp</a>
+      <a class="bk__alt" href={`mailto:${EMAIL}`}>Email {EMAIL}</a>
+    </div>
   </main>
 </Layout>
 
@@ -88,14 +90,42 @@ const rows = INTAKES.map((i) => GENRES.find((g) => g.slug === i.slug)!).filter(B
     font-size: 0.95rem;
   }
   .bk__else {
-    margin-top: 2rem;
+    margin-top: 2.5rem;
     color: rgba(236, 231, 223, 0.72);
   }
-  .bk__else a {
-    color: inherit;
+  .bk__else-q {
+    margin: 0 0 0.5rem;
+  }
+  /* Two quiet rows in the same pattern as the genre list above: full width, 52 px, arrow on the right. */
+  .bk__alt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding-right: 2.5rem;
+    border-top: 1px solid rgba(236, 231, 223, 0.16);
+    color: var(--bone);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .bk__alt:last-child {
+    border-bottom: 1px solid rgba(236, 231, 223, 0.16);
+  }
+  .bk__alt::after {
+    content: '→';
+    position: absolute;
+    right: 0.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    transition: transform 0.2s ease;
+  }
+  .bk__alt:hover::after,
+  .bk__alt:focus-visible::after {
+    transform: translate(0.3rem, -50%);
   }
   @media (prefers-reduced-motion: reduce) {
-    .pick__row::after {
+    .pick__row::after,
+    .bk__alt::after {
       transition: none;
     }
   }

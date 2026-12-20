@@ -6,21 +6,27 @@ const { href = '/book/' } = Astro.props as { href?: string };
 
 <script is:inline>
   // Keep one booking button in view once the page's own booking buttons scroll away;
-  // it hides whenever another booking button is on screen, so there is never more than one, and while the
-  // client video is on screen, so no second control sits on top of the film.
+  // it hides whenever another booking button is on screen, so there is never more than one, and while a
+  // client video passes through the strip at the foot where the button sits, so it never covers the film
+  // or its controls. On a page full of video (client work) it still shows between the clips.
   (function () {
     var bar = document.querySelector('.sticky');
-    var spots = document.querySelectorAll('.nav__cta, .hero .btn, .offer .btn, #contact .btn, #book, .footer, .film, .case__clips');
+    var spots = document.querySelectorAll('.nav__cta, .hero .btn, .offer .btn, #contact .btn, #book, .footer');
+    var films = document.querySelectorAll('.film, .case__clips');
     if (!bar || !('IntersectionObserver' in window)) return;
     var seen = new Set();
-    var io = new IntersectionObserver(function (entries) {
+    function note(entries) {
       entries.forEach(function (e) { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
       var show = seen.size === 0;
       bar.classList.toggle('is-on', show);
       bar.setAttribute('aria-hidden', show ? 'false' : 'true');
       bar.tabIndex = show ? 0 : -1;
-    });
+    }
+    var io = new IntersectionObserver(note);
     spots.forEach(function (s) { io.observe(s); });
+    // Only the bottom 12% of the screen counts for the videos: where the button and its margin sit.
+    var low = new IntersectionObserver(note, { rootMargin: '-88% 0px 0px 0px' });
+    films.forEach(function (f) { low.observe(f); });
   })();
 </script>
 

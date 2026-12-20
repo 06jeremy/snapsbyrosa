@@ -10,6 +10,7 @@
 import Layout from '../layouts/Layout.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+import StickyBook from '../components/StickyBook.astro';
 
 const updated = '19 December 2026';
 const title = 'Legal, privacy & FAQ — SNAPSBYROSA';
@@ -21,7 +22,6 @@ const description = 'FAQ, booking & shoot terms, business details, privacy polic
   <main id="main" class="legal">
     <div class="container">
       <header class="legal__head">
-        <a class="legal__back" href="/"><span aria-hidden="true">←</span> Back to site</a>
         <h1 class="legal__title display">Legal, privacy &amp; FAQ</h1>
         <p class="legal__updated">Last updated: {updated}</p>
       </header>
@@ -304,6 +304,7 @@ const description = 'FAQ, booking & shoot terms, business details, privacy polic
     </div>
   </main>
   <Footer light />
+  <StickyBook />
 </Layout>
 
 <style>
@@ -318,11 +319,6 @@ const description = 'FAQ, booking & shoot terms, business details, privacy polic
   }
 
   .legal__head { max-width: 760px; margin-bottom: clamp(2rem, 5vw, 3rem); }
-  .legal__back {
-    display: inline-flex; align-items: center; min-height: 44px; gap: 0.45rem; font-size: var(--fs-small); font-weight: 600;
-    color: var(--muted); margin-bottom: 0.5rem; transition: color 0.3s var(--ease);
-  }
-  .legal__back:hover { color: var(--red); }
   .legal__title { font-size: var(--fs-h2); line-height: 0.95; }
   .legal__updated { color: var(--muted); font-size: var(--fs-small); margin-top: 0.6rem; }
 
@@ -374,7 +370,7 @@ const description = 'FAQ, booking & shoot terms, business details, privacy polic
   .legal__faq { display: flex; flex-direction: column; }
   .legal__faq details {
     border-top: 1px solid var(--line);
-    padding-block: 1rem;
+    padding-block: 0.5rem; /* with the 44 px question row, the same 60 px rhythm as before */
   }
   .legal__faq details:last-child { border-bottom: 1px solid var(--line); }
   .legal__faq summary {
@@ -387,6 +383,7 @@ const description = 'FAQ, booking & shoot terms, business details, privacy polic
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
+    min-height: 44px; /* the whole question row is the tap target */
   }
   .legal__faq summary::-webkit-details-marker { display: none; }
   .legal__faq summary::after {

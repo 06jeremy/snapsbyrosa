@@ -1,19 +1,40 @@
 ---
+import { GENRES } from '../lib/work';
 // `light` is for pages on the light theme (legal): dark type, no photo behind.
-// `href` is where the book link goes: the booking intake, or a genre's own intake.
-// `cta={false}` drops the book link where the hero already shows the same button.
-// `work={false}` drops the Work link on the home page, where the genres are already in view.
-const { light = false, href = '/book/', cta = true, work = true } = Astro.props as { light?: boolean; href?: string; cta?: boolean; work?: boolean };
+// `href` is where the book links go: the booking intake, or a genre's own intake.
+// `cta={false}` drops the header's book link where the page already shows the same button (home hero, booking).
+const { light = false, href = '/book/', cta = true } = Astro.props as { light?: boolean; href?: string; cta?: boolean };
+
+// Menu order follows the home page.
+const ORDER = ['weddings', 'sport', 'portraits', 'events', 'brands'];
+const genres = ORDER.map((s) => GENRES.find((g) => g.slug === s)!).filter(Boolean);
+const here = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const isHere = (path: string) => here === (path.replace(/\/+$/, '') || '/');
 ---
 <header class={`nav${light ? ' nav--light' : ''}`}>
   <div class="container nav__in">
     <a href="/" class="nav__brand condensed" aria-label="SNAPSBYROSA home">SNAPSBYROSA</a>
     <div class="nav__links">
-      {work && <a href="/#work" class="nav__link">Work</a>}
       {cta && <a href={href} class="nav__cta">Book a shoot</a>}
+      <button class="nav__menu" type="button" aria-expanded="false" aria-controls="menu"><span class="nav__menu-open">Menu</span><span class="nav__menu-close">Close</span></button>
     </div>
   </div>
 </header>
+
+<div class="menu" id="menu" inert>
+  <nav class="container menu__in" aria-label="Main">
+    <ul class="menu__genres">
+      {genres.map((g) => (
+        <li><a href={`/work/${g.slug}/`} class="menu__big condensed" aria-current={isHere(`/work/${g.slug}`) ? 'page' : undefined}>{g.title}</a></li>
+      ))}
+    </ul>
+    <ul class="menu__more">
+      <li><a href="/client-work/" class="menu__small" aria-current={isHere('/client-work') ? 'page' : undefined}>Client work</a></li>
+      <li><a href="/#about" class="menu__small">About</a></li>
+    </ul>
+    <a href={href} class="btn menu__book">Book a shoot</a>
+  </nav>
+</div>
 
 <script is:inline>
   /* At the top the header sits as it always did. A little way down it turns into a slim bar with its own
@@ -26,6 +47,7 @@ const { light = false, href = '/book/', cta = true, work = true } = Astro.props 
     function heroEnd() { var h = document.querySelector('.hero, .g-head'); return h ? h.offsetTop + h.offsetHeight : 0; }
     function set() {
       raf = 0;
+      if (n.classList.contains('is-open')) return;
       var y = Math.max(0, scrollY), d = y - last;
       var pinned = matchMedia('(max-width: 720px)').matches && document.querySelector('.hero__stage') && getComputedStyle(document.querySelector('.hero__stage')).position === 'sticky';
       var end = heroEnd(), over = pinned && y + 56 < end;
@@ -41,12 +63,53 @@ const { light = false, href = '/book/', cta = true, work = true } = Astro.props 
     addEventListener('scroll', ask, { passive: true });
     addEventListener('resize', ask);
     set();
+
+    /* The menu. Opening adds a history step, so the phone's back gesture closes it. A link chosen in the
+       open menu replaces that step, so back from the next page returns to this page, not to an empty step. */
+    var b = n.querySelector('.nav__menu'), m = document.getElementById('menu');
+    if (!b || !m) return;
+    var root = document.documentElement;
+    function others() { return Array.prototype.filter.call(document.body.children, function (el) { return el !== n && el !== m && el.tagName !== 'SCRIPT'; }); }
+    function show(open) {
+      n.classList.toggle('is-open', open);
+      m.classList.toggle('is-open', open);
+      root.classList.toggle('menu-open', open);
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) m.removeAttribute('inert'); else m.setAttribute('inert', '');
+      others().forEach(function (el) { if (open) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
+      if (open) n.classList.remove('is-hidden'); else set();
+    }
+    function isOpen() { return m.classList.contains('is-open'); }
+    function close() { if (!isOpen()) return; if (history.state && history.state.menu) history.back(); else show(false); }
+    b.addEventListener('click', function () {
+      if (isOpen()) { close(); return; }
+      history.pushState({ menu: 1 }, '');
+      show(true);
+    });
+    addEventListener('popstate', function () { if (isOpen()) show(false); });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen()) { close(); b.focus(); } });
+    /* A link in the open menu or header: leave the menu's history step behind and go. */
+    document.addEventListener('click', function (e) {
+      if (!isOpen() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || !(m.contains(a) || n.contains(a)) || a.target === '_blank') return;
+      e.preventDefault();
+      var url = new URL(a.href, location.href);
+      show(false);
+      if (url.pathname === location.pathname && url.hash) {
+        history.replaceState(null, '', url.hash);
+        var t = document.querySelector(url.hash);
+        if (t) t.scrollIntoView();
+      } else location.replace(url.href);
+    });
+    /* Back from a later page can restore this one from memory: start with the menu closed. */
+    addEventListener('pageshow', function (e) { if (e.persisted && isOpen()) show(false); });
   })();
 </script>
 
 <style>
   .nav {
-    position: fixed; inset: 0 0 auto 0; z-index: 20; padding-block: 1.25rem; color: var(--bone);
+    position: fixed; inset: 0 0 auto 0; z-index: 40; padding-block: 1.25rem; color: var(--bone);
     transition: transform 0.35s var(--ease), padding 0.3s var(--ease), background-color 0.3s var(--ease);
   }
   /* The slim bar: 44 px tap targets plus 2 px either side, so it never takes more than 48 px of the screen. */
@@ -58,8 +121,10 @@ const { light = false, href = '/book/', cta = true, work = true } = Astro.props 
   .nav--light.is-bar { background-color: color-mix(in srgb, var(--bone) 90%, transparent); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent); }
   .nav.is-hidden { transform: translateY(-100%); }
   .nav.is-hidden:focus-within { transform: none; }
-  /* In the bar booking runs through the floating button at the foot (StickyBook), so there are never two. */
-  .nav.is-bar .nav__cta { display: none; }
+  /* In the bar booking runs through the floating button at the foot (StickyBook), so there are never two.
+     On a phone that button stands at the foot from the first screen, within reach of the thumb. */
+  .nav.is-bar .nav__cta, .nav.is-open .nav__cta { display: none; }
+  @media (max-width: 720px) { .nav .nav__cta { display: none; } }
   .nav.is-bar .nav__brand { font-size: var(--fs-small); }
   @media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
   /* The empty part of the bar lets taps through, so controls under it (the hero's pause button) work. */
@@ -67,10 +132,10 @@ const { light = false, href = '/book/', cta = true, work = true } = Astro.props 
   /* Same weight as the rule above plus the element, so the links win and stay tappable. */
   .nav:not(.is-bar) a, .nav:not(.is-bar) button { pointer-events: auto; }
   .nav--light { color: var(--ink); }
+  /* Open: the header stays as the panel's top line, on the panel's own dark. */
+  .nav.is-open, .nav--light.is-open { color: var(--bone); background-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transform: none; }
   .nav__in { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-  .nav__links { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); }
-  .nav__link { font-size: var(--fs-small); font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; transition: color 0.3s var(--ease); }
-  .nav__link:hover { color: var(--red); }
+  .nav__links { display: flex; align-items: center; gap: clamp(1.25rem, 3vw, 2.5rem); }
   .nav__brand { font-size: var(--fs-lead); display: inline-flex; align-items: center; min-height: 44px; }
   .nav__cta {
     font-size: var(--fs-small); font-weight: 700;
@@ -79,4 +144,58 @@ const { light = false, href = '/book/', cta = true, work = true } = Astro.props 
     transition: color 0.3s var(--ease);
   }
   .nav__cta:hover { color: var(--red); }
+  .nav__menu {
+    font: inherit; font-size: var(--fs-small); font-weight: 600; color: inherit; background: none; border: 0; padding: 0;
+    display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; min-width: 44px; cursor: pointer;
+    transition: color 0.3s var(--ease);
+  }
+  /* Hover colour only with a mouse: on a phone a tapped button would otherwise stay red. */
+  @media (hover: hover) { .nav__menu:hover { color: var(--red); } }
+  .nav__menu-close, .nav.is-open .nav__menu-open { display: none; }
+  .nav.is-open .nav__menu-close { display: inline; }
+
+  /* The panel: the links stand in the lower half, where the thumb reaches, with booking last. */
+  .menu {
+    position: fixed; inset: 0; z-index: 35; background: var(--night); color: var(--bone);
+    display: flex; flex-direction: column; justify-content: flex-end; overflow-y: auto; overscroll-behavior: contain;
+    opacity: 0; visibility: hidden; transition: opacity 0.3s var(--ease), visibility 0s linear 0.3s;
+  }
+  .menu.is-open { opacity: 1; visibility: visible; transition: opacity 0.3s var(--ease); }
+  .menu__in {
+    display: flex; flex-direction: column; width: 100%;
+    padding-top: 6rem; padding-bottom: max(2rem, calc(env(safe-area-inset-bottom) + 1rem));
+    transform: translateY(1rem); transition: transform 0.45s var(--ease);
+  }
+  .menu.is-open .menu__in { transform: none; }
+  .menu ul { list-style: none; margin: 0; padding: 0; }
+  .menu a:not(.btn) { color: inherit; text-decoration: none; }
+  .menu__genres { border-top: 1px solid color-mix(in srgb, var(--bone) 14%, transparent); }
+  .menu__genres li { border-bottom: 1px solid color-mix(in srgb, var(--bone) 14%, transparent); }
+  .menu__big {
+    position: relative; display: flex; align-items: center; min-height: 56px;
+    font-size: clamp(1.9rem, 8vw, 3.25rem); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em;
+    transition: color 0.3s var(--ease);
+  }
+  .menu__more { display: flex; gap: 2rem; margin-top: 0.75rem; }
+  .menu__small {
+    position: relative; display: inline-flex; align-items: center; min-height: 48px;
+    font-size: var(--fs-lead); font-weight: 600; color: color-mix(in srgb, var(--bone) 78%, transparent);
+    transition: color 0.3s var(--ease);
+  }
+  @media (hover: hover) { .menu__big:hover, .menu__small:hover { color: var(--red); } }
+  /* The page you are on: the same thin red line as the booking progress bar, under its name. */
+  .menu__big[aria-current]::after, .menu__small[aria-current]::after {
+    content: ''; position: absolute; left: 0; bottom: 0.5rem; width: 2.5rem; height: 2px; background: var(--red);
+  }
+  .menu__small[aria-current] { color: var(--bone); }
+  .menu__book { justify-content: center; margin-top: 1.5rem; }
+  @media (max-width: 720px) { .menu__book { width: 100%; } }
+  @media (min-width: 721px) { .menu__book { align-self: flex-start; } }
+  @media (prefers-reduced-motion: reduce) {
+    .menu, .menu.is-open, .menu__in { transition: none; }
+    .menu__in { transform: none; }
+  }
+  /* Nothing scrolls or floats behind the open menu. */
+  :global(html.menu-open) { overflow: hidden; }
+  :global(html.menu-open .sticky) { visibility: hidden; }
 </style>
