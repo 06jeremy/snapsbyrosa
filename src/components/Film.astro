@@ -48,14 +48,20 @@ const video = {
     var heard = false, held = false, seen = false;
     box.dataset.auto = auto ? 'on' : 'off';
 
-    function load() { if (!v.src) { v.src = v.dataset.src; v.load(); } }
+    // Buffer for real once the film is a screen away, so it starts at once on mobile data.
+    function load() { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; v.load(); } }
     function state() {
       box.dataset.state = v.paused ? 'paused' : 'playing';
       sound.setAttribute('aria-pressed', String(!v.muted));
       label.textContent = v.muted ? (v.paused && !auto ? 'Play with sound' : 'Tap for sound') : 'Sound off';
       pause.setAttribute('aria-label', v.paused ? 'Play video' : 'Pause video');
     }
-    function go() { load(); var p = v.play(); if (p) p.catch(function () { auto = false; box.dataset.auto = 'off'; state(); }); }
+    // Only a refusal (NotAllowedError, e.g. iPhone Low Power Mode) turns autoplay off. An AbortError
+    // just means the visitor scrolled past while it was loading: it plays again when they come back.
+    function go() {
+      load(); var p = v.play();
+      if (p) p.catch(function (e) { if (e && e.name === 'NotAllowedError') { auto = false; box.dataset.auto = 'off'; } state(); });
+    }
 
     ['play', 'pause', 'volumechange'].forEach(function (t) { v.addEventListener(t, state); });
 
@@ -84,7 +90,7 @@ const video = {
     });
 
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) { if (es[0].isIntersecting) load(); }, { rootMargin: '150px 0px' }).observe(box);
+      new IntersectionObserver(function (es) { if (es[0].isIntersecting) load(); }, { rootMargin: '100% 0px' }).observe(box);
       new IntersectionObserver(function (es) {
         seen = es[0].isIntersecting;
         if (seen && !held && (auto || !v.muted)) go();
